@@ -1,0 +1,16 @@
+{
+ "tile": 32,
+ "cols": 10,
+ "names": [
+  "trap_arrow",
+  "trap_dart",
+  "trap_rust",
+  "gen_potion"
+ ],
+ "replaces": [
+  "trap_arrow",
+  "trap_dart",
+  "trap_rust",
+  "gen_potion"
+ ]
+}

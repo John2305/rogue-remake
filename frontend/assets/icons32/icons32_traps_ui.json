@@ -1,0 +1,66 @@
+{
+ "tile": 32,
+ "cols": 10,
+ "names": [
+  "trap",
+  "trap_door",
+  "trap_arrow",
+  "trap_sleep",
+  "trap_bear",
+  "trap_telep",
+  "trap_dart",
+  "trap_rust",
+  "trap_myst",
+  "gen_potion",
+  "gen_scroll",
+  "gen_ring",
+  "gen_stick",
+  "gen_weapon",
+  "gen_armor",
+  "kp_clear",
+  "btn_search",
+  "btn_up",
+  "btn_down",
+  "btn_rest"
+ ],
+ "traps": {
+  "unknown": "trap",
+  "by_type": [
+   "trap_door",
+   "trap_arrow",
+   "trap_sleep",
+   "trap_bear",
+   "trap_telep",
+   "trap_dart",
+   "trap_rust",
+   "trap_myst"
+  ],
+  "by_name": {
+   "a trapdoor": "trap_door",
+   "an arrow trap": "trap_arrow",
+   "a sleeping gas trap": "trap_sleep",
+   "a beartrap": "trap_bear",
+   "a teleport trap": "trap_telep",
+   "a poison dart trap": "trap_dart",
+   "a rust trap": "trap_rust",
+   "a mysterious trap": "trap_myst"
+  }
+ },
+ "ground_chars": {
+  "!": "gen_potion",
+  "?": "gen_scroll",
+  "=": "gen_ring",
+  "/": "gen_stick",
+  ")": "gen_weapon",
+  "]": "gen_armor"
+ },
+ "buttons": {
+  "search": "btn_search",
+  "up": "btn_up",
+  "down": "btn_down",
+  "rest": "btn_rest"
+ },
+ "replaces": [
+  "kp_clear"
+ ]
+}

@@ -1,0 +1,4 @@
+# Python 3.14. The official "pygame" package has no prebuilt wheel for Python 3.14, so this uses
+# pygame-ce (the community edition). The code still says "import pygame".
+# Do not install "pygame" and "pygame-ce" at the same time: both provide the "pygame" module.
+pygame-ce==2.5.8

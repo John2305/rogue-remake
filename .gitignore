@@ -1,0 +1,27 @@
+# Virtual environment
+.venv/
+
+# Python cache
+__pycache__/
+*.py[cod]
+.pytest_cache/
+
+# Created at run time by the game: settings, local high scores, codex progress, game logs, error log
+userdata/
+saves/
+*.log
+
+# Background music: put your own track here (frontend/assets/music/README.txt explains how);
+# the track itself is not part of the repository
+frontend/assets/music/*
+!frontend/assets/music/README.txt
+
+# Build output
+build/
+dist/
+
+# Editor / OS
+.vscode/
+.idea/
+Thumbs.db
+.DS_Store

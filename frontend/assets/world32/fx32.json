@@ -1,0 +1,59 @@
+{
+ "edges": [
+  "floor_top",
+  "floor_left",
+  "floor_right",
+  "floor_bottom",
+  "corr_top",
+  "corr_left",
+  "corr_right",
+  "corr_bottom"
+ ],
+ "flames": {
+  "frames": 3,
+  "mem": 3,
+  "ms": 130,
+  "levels": [
+   1,
+   2,
+   1,
+   0,
+   1,
+   2
+  ]
+ },
+ "glow_wall": [
+  72,
+  72
+ ],
+ "glow_floor": [
+  132,
+  72
+ ],
+ "glow_orb": [
+  260,
+  200
+ ],
+ "orb": {
+  "size": 24,
+  "center": 12,
+  "small": 3
+ },
+ "lantern": {
+  "size": 224
+ },
+ "shadows": [
+  "s",
+  "m",
+  "l",
+  "xl",
+  "fly",
+  "flyl",
+  "item"
+ ],
+ "markers": [
+  "hero",
+  "mon",
+  "corners"
+ ]
+}

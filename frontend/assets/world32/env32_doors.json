@@ -1,0 +1,14 @@
+{
+ "tile": 32,
+ "cols": [
+  "lit",
+  "mem",
+  "dim",
+  "warm",
+  "orb"
+ ],
+ "rows": [
+  "door_flat",
+  "door_vflat"
+ ]
+}
