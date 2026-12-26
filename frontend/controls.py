@@ -95,6 +95,9 @@ class Menu:
         self.items = items
         self.anchor = anchor
         self.sel = next((i for i, it in enumerate(items) if it.action is not None), 0)
+        self.scroll = 0                     # first entry shown, when not all of them fit on the screen
+        self.view_rows = len(items)         # how many fit, see fit()
+        self.follow = True                  # keep the selected entry in view (the wheel looks elsewhere)
 
     def move(self, d: int) -> None:
         n = len(self.items)
@@ -102,7 +105,29 @@ class Menu:
             j = (self.sel + d * k) % n
             if self.items[j].action is not None:
                 self.sel = j
+                self.follow = True
                 return
+
+    def page(self, d: int) -> None:
+        """PgUp / PgDn: a screenful up or down, without going round at the ends."""
+        rows = [i for i, it in enumerate(self.items) if it.action is not None]
+        want = self.sel + d * max(1, self.view_rows - 1)
+        ahead = [i for i in rows if (i >= want if d > 0 else i <= want)]
+        if rows:
+            self.sel = (min(ahead) if d > 0 else max(ahead)) if ahead else rows[-1 if d > 0 else 0]
+            self.follow = True
+
+    def scroll_by(self, d: int) -> None:
+        self.follow = False
+        self.scroll = max(0, min(len(self.items) - self.view_rows, self.scroll + d))
+
+    def fit(self, rows: int) -> range:
+        """The entries to draw when at most `rows` of them fit on the screen."""
+        self.view_rows = min(len(self.items), rows)
+        if self.follow:
+            self.scroll = max(self.sel - self.view_rows + 1, min(self.scroll, self.sel))
+        self.scroll = max(0, min(self.scroll, len(self.items) - self.view_rows))
+        return range(self.scroll, self.scroll + self.view_rows)
 
 
 class TextPanel:
@@ -1330,6 +1355,10 @@ class ControlsMixin:
                 top.move(-1)
             elif nav == "down":
                 top.move(1)
+            elif nav in ("pgup", "pgdn"):
+                top.page(-1 if nav == "pgup" else 1)
+            elif nav in ("home", "end"):
+                top.page(-len(top.items) if nav == "home" else len(top.items))
             elif t in ("enter", "space"):
                 it = top.items[top.sel] if top.items else None
                 if it is not None and it.action is not None:
@@ -2390,6 +2419,8 @@ class ControlsMixin:
             return                          # the wheel scrolls the pack list / item popup when it does not fit on one page
         if isinstance(top, TextPanel):
             top.move(-3 * dy)
+        elif isinstance(top, Menu):
+            top.scroll_by(-3 * dy)
         elif isinstance(top, DiscPanel):
             n = len(self.disc_entries(top.tab))
             top.scroll = max(0, min(max(0, n - top.view_rows), top.scroll - 3 * dy))

@@ -76,8 +76,7 @@ class CmdMirror:
 
 def rebuild(rec_json: str) -> CmdMirror:
     """Older saves (no "cmd" in the side file): rebuilt by replaying the same recording chunk by chunk."""
-    from core import Recording
-    from core.game import replay_steps
+    from core import Recording, replay_steps
     rec = Recording.from_json(rec_json)
     m = CmdMirror()
     it = replay_steps(rec)

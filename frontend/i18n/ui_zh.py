@@ -334,6 +334,18 @@ UI3.update({
     "end.keep.failed": "没能复制这一局的记录（{err}）",
 })
 
+# Watching the computer play (frontend/aiwatch.py)
+UI3.update({
+    "title.ai": "看 AI 打",
+    "ai.menu.title": "AI 自己打，它只看得到你也看得到的东西",
+    "ai.menu.win": "第一次通关的那一局（录好的）",
+    "ai.menu.new": "新开一局",
+    "ai.menu.best": "连打 {n} 局，看走得最深的一局",
+    "ai.playing": "AI 正在打第 {i} 局（共 {n} 局）：第 {lv} 层，{t} 回合　　Esc 停下",
+    "ai.missing": "AI 的程序还没有编译（见 README「怎么运行」第 4 步）",
+    "ai.failed": "AI 这一局的记录写不进去（{err}）",
+})
+
 # Watching a recorded game (frontend/watch.py)
 UI3.update({
     "title.watch": "观看对局记录",
@@ -361,6 +373,7 @@ UI3.update({
     "watch.levels.item": "第 {n} 层（从第 {step} 步起）",
     "watch.result.title": "这一局的结果",
     "watch.result.who": "角色：{name}",
+    "watch.result.ai": "玩家：AI（{recipe}）",
     "watch.result.how": "结局：{res}",
     "watch.result.level": "到达第 {n} 层",
     "watch.result.cause": "死因：{cause}",
@@ -375,6 +388,8 @@ UI3.update({
     "watch.btn.play": "继续",
     "watch.btn.step": "单步",
     "watch.btn.bar": "隐藏",
+    "watch.btn.thoughts": "想法：开",
+    "watch.btn.thoughts.off": "想法：关",
     "watch.btn.slower": "慢一点",
     "watch.btn.faster": "快一点",
     "watch.btn.next": "下一层",
@@ -382,6 +397,7 @@ UI3.update({
     "watch.btn.near_end": "到结局前",
     "watch.btn.restart": "从头放",
     "watch.btn.back": "返回列表",
+    "watch.thought": "想法",
     "watch.end.restart": "再看一遍（{key}）",
     "watch.end.back": "返回（Esc）",
     "watch.end.page": "第 {i}/{n} 页　空格翻页",

@@ -17,6 +17,8 @@ KEYS_TAG = "按键"
 KEYS_TAG_AUTO = "按键(自动)"
 EMPTY_KEYS = "(空)"
 PLAYER_HUMAN = "人 / human"
+THOUGHT_MARK = "    ※ 想法 / thought: "     # why the computer chose this step (only in its own games)
+THOUGHT_SAME = "〃"                          # the same thought as on the step before
 UNDO_LINE = "撤回 %d 步：%s"
 UNDO_RE = re.compile(r"^撤回 (\d+) 步")
 RESUME_MARK = "---- 读档继续 / continued from a save"
@@ -37,10 +39,10 @@ BACKFILL = ("# 这一局是从存档接着玩的，原来的对局记录找不�
             " save come first (without messages).")
 
 HEADER_COMMENT = """\
-# 这份文件记下了一局游戏：开局的「种子」（决定地牢和一切随机事件的数）和你按下的每一个键。
+# 这份文件记下了一局游戏：开局的「种子」（决定地牢和一切随机事件的数）和按下的每一个键。
 # 用它可以把这一局一步不差地重新走一遍。遇到奇怪的情况，可以把这个文件发给作者。
 # This file records one game: its seed (the number that decides the dungeon and all random events)
-# and every key you pressed, so the game can be replayed exactly. If something strange happened,
+# and every key pressed, so the game can be replayed exactly. If something strange happened,
 # you can send this file to the author.
 #"""
 
@@ -56,5 +58,10 @@ STEPS_COMMENT = """\
 # U+XXXX = special character). "按键(自动)" = pressed for you by the game screen. "撤回 N 步" = the last N steps
 # above no longer count."""
 
-# Separator between the Chinese and the English text of a message line.
-PAIR = "%s ／ %s"
+THOUGHTS_COMMENT = """\
+# 「※ 想法」一行是电脑（AI）为什么走这一步，「〃」= 和上一步一样。
+# A "※ 想法 / thought" line says why the computer chose that step; "〃" = the same reason as on the step before."""
+
+# Separator between the Chinese and the English text of a message or thought line.
+SEP = " ／ "
+PAIR = "%s" + SEP + "%s"

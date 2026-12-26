@@ -23,6 +23,7 @@ import time
 from core import Game, GameOptions, Rec, actions, load_game
 
 from .paths import frozen
+from .aiwatch import AiMixin
 from .controls import ControlsMixin
 from .i18n import LANGUAGES, Msg, current_language, records, set_language, text, ui
 from .lastcmd import CmdMirror
@@ -81,12 +82,12 @@ def random_seed() -> int:
     return random.SystemRandom().randrange(1, 2 ** 31)
 
 
-class Session(WatchMixin, ControlsMixin):
+class Session(AiMixin, WatchMixin, ControlsMixin):
     """Key bindings, mouse, popups and so on live in ControlsMixin (controls.py): trigger() / key_down() / click()
     all end up calling press(original keys). press() itself only takes original keys and can be used directly by tests
     and scripts.
     Watching recorded games lives in WatchMixin (watch.py): while self.watch is not None, keyboard and mouse only
-    control playback."""
+    control playback. Letting the computer play lives in AiMixin (aiwatch.py)."""
 
     def __init__(self, store: SaveStore | None = None, options: GameOptions | None = None,
                  seed_fn=random_seed, settings=None, scores=None, bindings=None, gamelogs=None) -> None:
@@ -219,7 +220,7 @@ class Session(WatchMixin, ControlsMixin):
     # ---------------------------------------------------------------- title screen
     # "Language" is on the General settings page; the L key and F2 still switch the language directly
     END_KEEP_KEY = "p"              # shortcut of "Keep this game forever" on the result screen (shown in the on-screen hint)
-    TITLE_ITEMS = ("new", "load", "watch", "codex", "scores", "settings", "logs", "quit")
+    TITLE_ITEMS = ("new", "load", "ai", "watch", "codex", "scores", "settings", "logs", "quit")
 
     def _first_key(self, key: str) -> None:
         if key in ("j", "k", "\t"):
@@ -270,6 +271,8 @@ class Session(WatchMixin, ControlsMixin):
             self.open_settings()
         elif item == "logs":
             self.open_logs_folder()
+        elif item == "ai":
+            self.open_ai_menu()
         elif item == "watch":
             self.open_watch_list()
         elif item == "scores":

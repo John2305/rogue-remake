@@ -7,7 +7,7 @@
   is the recording itself) through the normal game's _send() / _apply(): screen, messages, death animations and
   music are exactly as in a normal game. So what you see is what the player saw at the time.
 - During playback the player cannot act in the game: keyboard and mouse only control playback (pause / continue,
-  speed 0.25x-8x, single step, next level, choose a level, to some steps before the end, start over, back, comments
+  speed 0.25x-8x, single step, next level, choose a level, to some steps before the end, start over, back, thoughts
   on / off, hide the control bar). No game log is written, no score recorded, nothing saved, and the game options in
   the settings are not changed; keys the frontend normally sends for the player (* with no suitable item, automatic
   answers) are never sent: the log already contains them.
@@ -19,6 +19,7 @@
 - Pacing (1x = "a skilled player who never pauses": about 12 steps a second when walking, pausing just long enough
   to read a line when there is a message, about 1 second per --More--) comes from DEFAULT_PACE, stored in the
   settings file's "watch" section; the speed factor divides them. Older default values are migrated (clean_watch).
+- Games played by the computer carry its reason for each step; a small box in a corner of the map shows it.
 - At the end: games that ended in death / victory / quitting stop at the end screen (tombstone etc. + a page "How
   this game ended"), and can be watched again or left; saved / unfinished games stop at the last step, saying the
   recording ends there.
@@ -32,8 +33,8 @@ import os
 import time
 
 from .gamelog import (END_HEAD, FILE_RE, KV_RE, STEP_RE, STEPS_HEAD, STATE_OF_REASON, game_at_start,
-                      read_log)
-from .i18n import Msg, records, text, ui
+                      is_ai, read_log, thought_text)
+from .i18n import Msg, current_language, records, text, ui
 
 SPEEDS = (0.25, 0.5, 1.0, 2.0, 4.0, 8.0)
 # Visual pacing (milliseconds at 1x; the speed factor divides them). Written to the settings file's "watch" section and
@@ -57,7 +58,7 @@ TRACK_WINDOW = 2000         # number of chunks over which the strength breakdown
 
 
 def default_watch() -> dict:
-    d = {"speed": 1.0, "bar": True, "pace_rev": PACE_REV}
+    d = {"speed": 1.0, "bar": True, "thoughts": True, "pace_rev": PACE_REV}
     d.update(DEFAULT_PACE)
     return d
 
@@ -71,8 +72,9 @@ def clean_watch(d) -> dict:
         return out
     if d.get("speed") in SPEEDS:
         out["speed"] = float(d["speed"])
-    if isinstance(d.get("bar"), bool):
-        out["bar"] = d["bar"]
+    for k in ("bar", "thoughts"):
+        if isinstance(d.get(k), bool):
+            out[k] = d[k]
     old = d.get("pace_rev") != PACE_REV
     for k in DEFAULT_PACE:
         v = d.get(k)
@@ -148,22 +150,29 @@ def _mtime(path: str) -> float:
         return 0.0
 
 
-def list_logs(store) -> tuple[list, list]:
-    """(kept forever, recent games): each sorted by start time, newest first. store is a GameLogStore."""
+def list_logs(store, ai_store=None) -> tuple[list, list]:
+    """(kept forever, recent games): each sorted by start time, newest first. store is a GameLogStore; the games in
+    ai_store (played by the computer) join the recent ones."""
     kept = []
     for n in store.kept_list():
         s = summarize(os.path.join(store.kept_dir, n))
         if s is not None:
             kept.append(s)
     recent = []
-    for n in store.list():
-        s = summarize(os.path.join(store.dir, n))
-        if s is not None:
-            recent.append(s)
+    for st in (store, ai_store):
+        for n in st.list() if st is not None else ():
+            s = summarize(os.path.join(st.dir, n))
+            if s is not None:
+                recent.append(s)
     key = (lambda s: (s["started"], s["mtime"], s["file"]))
     kept.sort(key=key, reverse=True)
     recent.sort(key=key, reverse=True)
     return kept, recent
+
+
+def ai_recipe(header: dict) -> str:
+    """"AI (first-win)" -> "first-win"."""
+    return str(header.get("player", "")).partition("(")[2].rstrip(")")
 
 
 def row_text(s: dict) -> str:
@@ -182,8 +191,9 @@ class WatchRun:
         self.header = info["header"]
         self.chunks: list[str] = list(info["chunks"])
         self.marks = list(info.get("marks") or [None] * len(self.chunks))
-        self.prefs = prefs                  # the settings file's "watch" section (speed, control bar, pacing)
-        self.origin = origin                # 'list' (from the list) / 'cli' (command line --watch)
+        self.thoughts: list[str] = list(info.get("thoughts") or [""] * len(self.chunks))
+        self.prefs = prefs                  # the settings file's "watch" section (speed, control bar, thoughts, pacing)
+        self.origin = origin                # 'list' (from the list) / 'ai' (the menu "Watch the AI") / 'cli' (--watch)
         self.idx = 0                        # how many chunks have been played
         self.paused = False
         self.next_at: float | None = None
@@ -204,6 +214,13 @@ class WatchRun:
     @property
     def total(self) -> int:
         return len(self.chunks)
+
+    def thought(self) -> str:
+        """The computer's reason for the step just played, in the interface language ('' when there is none)."""
+        return thought_text(self.thoughts[self.idx - 1], current_language()) if self.idx else ""
+
+    def has_thoughts(self) -> bool:
+        return any(self.thoughts)
 
     # The level after each step (the level written in the log; steps without one keep the previous step's)
     def levels(self) -> list:
@@ -261,7 +278,7 @@ class WatchMixin:
     def open_watch_list(self) -> bool:
         """"Watch a recorded game" on the title screen: the two-column list. When both are empty, a line is shown on the
         title screen."""
-        kept, recent = list_logs(self.watch_store())
+        kept, recent = list_logs(self.watch_store(), self.ai_store() if self.gamelogs is not None else None)
         if not kept and not recent:
             self.mode = "title"
             self.notice = ui("watch.none")
@@ -326,7 +343,7 @@ class WatchMixin:
     # ================================================================ open / watch again / back
     def watch_open(self, path: str, origin: str = "list") -> bool:
         """Start playing a game log. When it cannot be read, go back to the list (or the title screen) with a line."""
-        from core.game import CORE_VERSION
+        from core import CORE_VERSION
         try:
             info = read_log(path)
             h = info["header"]
@@ -360,12 +377,16 @@ class WatchMixin:
             self.watch_open(w.path, w.origin)
 
     def watch_back(self) -> None:
-        """Back: return to the list (to the title screen when the list is empty)."""
+        """Back: return to the list (to the title screen when the list is empty, or to the menu "Watch the AI")."""
+        origin = self.watch.origin if self.watch is not None else "list"
         self.watch = None
         self._reset_play()
         self.store = self.main_store
         self.wl_notice = None
-        if not self.open_watch_list():
+        if origin == "ai":
+            self.mode = "title"
+            self.open_ai_menu()
+        elif not self.open_watch_list():
             self.mode = "title"
             self.menu = self.TITLE_ITEMS.index("watch")
 
@@ -487,7 +508,8 @@ class WatchMixin:
             kr = r.get("killer_record")
             cause = text(Msg(str(r.get("killer") or ""), kr)) if kr is not None else str(r.get("killer") or "")
         lines = [ui("watch.result.title"), "",
-                 ui("watch.result.who", name=w.header.get("name", "") or "?"),
+                 (ui("watch.result.ai", recipe=ai_recipe(w.header)) if is_ai(w.header)
+                  else ui("watch.result.who", name=w.header.get("name", "") or "?")),
                  ui("watch.result.how", res=ui("watch.res." + state)),
                  ui("watch.result.level", n=r.get("level", g.view().status.level))]
         if cause:
@@ -530,7 +552,8 @@ class WatchMixin:
             w.next_at = min(w.next_at, self._wnow() + w.pace("step_ms"))
 
     def watch_toggle(self, key: str) -> None:
-        """Switch 'bar' (the control bar) on / off, stored in the settings."""
+        """Switch 'bar' (the control bar) or 'thoughts' (the box with the computer's reasons) on / off, stored in the
+        settings."""
         p = self.watch_prefs()
         p[key] = not bool(p.get(key, True))
         self._watch_save_prefs()
@@ -538,6 +561,10 @@ class WatchMixin:
     @property
     def watch_bar(self) -> bool:
         return bool(self.watch_prefs().get("bar", True))
+
+    @property
+    def watch_thoughts(self) -> bool:
+        return bool(self.watch_prefs().get("thoughts", True))
 
     def watch_seek(self, target: int) -> None:
         """Jump to "target chunks played": replay quickly from the start (target before the current position) or from
@@ -657,18 +684,21 @@ class WatchMixin:
         self.watch_seek(max(1, w.total - n))
 
     def open_watch_levels(self) -> None:
-        """"Choose a level": lists each level in the order reached (with the step it starts at); choosing one jumps there."""
+        """"Choose a level": lists each level in the order reached (with the step it starts at); choosing one jumps there.
+        The level on screen is selected at first."""
         from .controls import Menu, MenuItem
         w = self.watch
         if w is None:
             return
-        items = [MenuItem(ui("watch.levels.item", n=lv, step=first), ("watch", "seek", first))
-                 for lv, first in w.segments()]
-        if not items:
+        segs = w.segments()
+        if not segs:
             return
         from . import layout as L
-        self.ui.append(Menu("watchlevels", ui("watch.levels.title"), items,
-                            anchor=(L.side_x(False)[2], L.BOT_Y)))
+        menu = Menu("watchlevels", ui("watch.levels.title"),
+                    [MenuItem(ui("watch.levels.item", n=lv, step=first), ("watch", "seek", first)) for lv, first in segs],
+                    anchor=(L.side_x(False)[2], L.BOT_Y))
+        menu.sel = max(0, sum(first <= w.idx for _lv, first in segs) - 1)
+        self.ui.append(menu)
 
     # ================================================================ input
     WATCH_KEYS = {
@@ -680,6 +710,7 @@ class WatchMixin:
         "l": "levels", "L": "levels",
         "e": "near_end", "E": "near_end", "end": "near_end",
         "h": "bar", "H": "bar", "tab": "bar",
+        "t": "thoughts", "T": "thoughts",
         "r": "restart", "R": "restart", "home": "restart",
         "esc": "back", "q": "back", "Q": "back",
     }
@@ -699,8 +730,8 @@ class WatchMixin:
             self.open_watch_levels()
         elif name == "near_end":
             self.watch_near_end()
-        elif name == "bar":
-            self.watch_toggle("bar")
+        elif name in ("bar", "thoughts"):
+            self.watch_toggle(name)
         elif name == "restart":
             self.watch_restart()
         elif name == "back":
@@ -843,4 +874,5 @@ class WatchMixin:
         v = self.view
         return {"paused": w.paused, "speed": w.speed, "idx": w.idx, "total": w.total,
                 "level": v.status.level if v is not None else 0, "turn": self.game.turn if self.game else 0,
-                "phase": w.phase, "notice": w.notice}
+                "phase": w.phase, "notice": w.notice, "thoughts": self.watch_thoughts,
+                "has_thoughts": w.has_thoughts()}

@@ -273,6 +273,7 @@ class Renderer:
             self.draw_call_box(c, s, box)
         self.draw_toast(c, s)
         if getattr(s, "watch", None) is not None:
+            self.draw_thought(c, s)
             self.draw_watch_notice(c, s)
 
     def draw_stat_tags(self, c, s, v, seg_rects: dict, tags, x: int, right: int) -> None:
@@ -1226,7 +1227,9 @@ class Renderer:
         keyw = max([self.sfont.width(it.key) for it in rows if it.key] + [0])
         width = max([f.width(t) for t in texts] + [f.width(title or "")]) + keyw + 56
         width = min(max(width, 220), W - 16)
-        height = len(rows) * lh + (lh if title else 0) + 16
+        extra = (lh if title else 0) + 16
+        shown = m.fit((H - 8 - extra) // lh)
+        height = len(shown) * lh + extra
         if m.anchor is not None:
             x, y = m.anchor
             x = min(max(4, x + 8), W - width - 4)
@@ -1240,8 +1243,15 @@ class Renderer:
         if title:
             f.draw(c, title, x + 16, yy + 5, P.ACCENT, max_w=width - 32)
             yy += lh
-        for i, (it, t) in enumerate(zip(rows, texts)):
-            r = pygame.Rect(x + 4, yy, width - 8, lh)
+        scrolls = len(shown) < len(rows)
+        if scrolls:
+            bar = pygame.Rect(x + width - 7, yy, 3, len(shown) * lh)
+            c.fill(P.rgb(P.PANEL), bar)
+            k = bar.h / float(len(rows))
+            c.fill(P.rgb(P.PANEL_EDGE), (bar.x, bar.y + int(m.scroll * k), 3, max(6, int(len(shown) * k))))
+        for i in shown:
+            it, t = rows[i], texts[i]
+            r = pygame.Rect(x + 4, yy, width - (14 if scrolls else 8), lh)
             if it.action is None:
                 f.draw(c, t, x + 16, yy + 5, P.ACCENT if i == 0 else P.TEXT_DIM, max_w=width - 32)
             else:
@@ -1719,7 +1729,8 @@ class Renderer:
 
     WATCH_BUTTONS = (
         (("pause", "watch.btn.pause", "Space"), ("step", "watch.btn.step", "→"), ("bar", "watch.btn.bar", "H")),
-        (("slower", "watch.btn.slower", "-"), ("faster", "watch.btn.faster", "+")),
+        (("slower", "watch.btn.slower", "-"), ("faster", "watch.btn.faster", "+"),
+         ("thoughts", "watch.btn.thoughts", "T")),
         (("next", "watch.btn.next", "N"), ("levels", "watch.btn.levels", "L"),
          ("near_end", "watch.btn.near_end", "E")),
         (("restart", "watch.btn.restart", "R"), ("back", "watch.btn.back", "Esc")),
@@ -1761,6 +1772,10 @@ class Renderer:
                 dim = False
                 if act == "pause" and st["paused"]:
                     lab = "watch.btn.play"
+                if act == "thoughts":
+                    if not st["thoughts"]:
+                        lab = "watch.btn.thoughts.off"
+                    dim = not st["has_thoughts"]
                 if act == "pause" and (st["phase"] == "done" or w.error):
                     dim = True
                 on = r.collidepoint(*getattr(s, "mouse", (-1, -1)))
@@ -1772,6 +1787,40 @@ class Renderer:
                         r.y + (r.h - tf.cell_h) // 2 + 1, P.TEXT_DIM if dim else P.TEXT, max_w=r.w - kw - 4)
                 kf.draw(c, k, r.right - 3 - kf.width(k), r.y + 3, P.TEXT_DIM)
                 self._hit(s, r, ("watch", act))
+
+    THOUGHT_W = 460
+
+    def _far_corner(self, s, w: int, h: int) -> pygame.Rect:
+        """Room for a box of this size in the corner of the map area farthest from the hero, never over the hero or
+        the cells around him, and not over the minimap."""
+        rx, ry, rw, rh = s.cell_box(*s.hero_pos()) if s.hero_pos() is not None else (W // 2, MAP_Y + 176, 0, 0)
+        top, bottom = MAP_Y + 6, STATUS_Y - 6 - h
+        corners = [(16, top), (W - w - 16, top), (16, bottom), (W - w - 16, bottom)]
+        if s.minimap_shown():
+            del corners[1]
+        near = pygame.Rect(rx - rw, ry - rh, 3 * rw, 3 * rh)
+        free = [p for p in corners if not pygame.Rect(*p, w, h).colliderect(near)] or corners
+        hx, hy = rx + rw // 2, ry + rh // 2
+        best = max(free, key=lambda p: (p[0] + w / 2 - hx) ** 2 + (p[1] + h / 2 - hy) ** 2)
+        return pygame.Rect(*best, w, h)
+
+    def draw_thought(self, c, s) -> None:
+        """Why the computer chose the step just played: a small box in a corner of the map."""
+        th = s.watch.thought() if s.watch_thoughts else ""
+        if not th:
+            return
+        f = self.font
+        w, lh = self.THOUGHT_W, f.cell_h + 4
+        lines = self.wrap(f, th, w - 28)[:5]
+        h = (len(lines) + 1) * lh + 16
+        if s.overlay() is None:
+            r = self._far_corner(s, w, h)
+        else:                                       # the pack list and other texts lie at the top: stay below them
+            r = pygame.Rect(16, STATUS_Y - 6 - h, w, h)
+        self._box(c, r, P.BG, P.INFO, 2)
+        self.sfont.draw(c, ui("watch.thought"), r.x + 14, r.y + 8, P.INFO)
+        for i, ln in enumerate(lines):
+            f.draw(c, ln, r.x + 14, r.y + 8 + (i + 1) * lh, P.TEXT, max_w=w - 24)
 
     def draw_watch_notice(self, c, s) -> None:
         """While the control bar is shown: a line about playback (the recording ended, another version, an error, ...),

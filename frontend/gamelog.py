@@ -28,6 +28,8 @@ Purpose: players can look back at how they died, and a log someone sends in can 
 - Fields for people only, not used for replay (older logs without them still load and replay): the header's
   `player:`, and each step's hit points "now/max" (the values the player could see on the status bar; steps
   written without a turn get "?").
+- Games played by the computer (the `ai` package) use the same format. Their header says `player: AI (recipe)`,
+  and a step can carry one more line, the thought: why the computer chose it, "[id values] Chinese / English".
 - Rotation (keep only the latest KEEP games) applies only to finished games (died / won / quit / error);
   saved / playing logs are never rotated. The "kept" subfolder of game-logs (shown as "Kept forever") is
   never touched: "Keep this game forever" on the result screen copies a log there
@@ -107,6 +109,8 @@ END_HEAD = Z.END_HEAD
 STEP_RE = Z.STEP_RE                 # hit points after turn and level are optional (older logs lack them)
 MSG_MARK = "    · "                 # one message of this step (Chinese / original English)
 PLAYER_HUMAN = Z.PLAYER_HUMAN
+PLAYER_AI = "AI"
+THOUGHT_MARK = Z.THOUGHT_MARK
 UNDO_RE = Z.UNDO_RE
 KV_RE = re.compile(r"^([a-z_]+): (.*)$")
 RESUME_MARK = Z.RESUME_MARK
@@ -152,16 +156,18 @@ def message_pairs(res) -> list[tuple[str, str]]:
 # ---------------------------------------------------------------- reading
 def read_log(path: str, messages: bool = False) -> dict:
     """Read a game log. Returns {'header': {...}, 'chunks': [key chunks], 'auto': [bool], 'marks': [(turn, level)
-    or None], 'hp': [(hp, max hp) or None], 'end': {...} or None, 'resumes': number of continues, 'suspends':
-    number of save-and-quits, 'undos': number of undo lines}; with messages=True also 'messages': [[that step's
-    message lines, verbatim]]. The undo lines have already been applied, so chunks is exactly the game's
-    recording; every other list lines up with chunks. Older logs without hit points give None in hp."""
+    or None], 'hp': [(hp, max hp) or None], 'thoughts': [the computer's reason or ''], 'end': {...} or None,
+    'resumes': number of continues, 'suspends': number of save-and-quits, 'undos': number of undo lines}; with
+    messages=True also 'messages': [[that step's message lines, verbatim]]. The undo lines have already been
+    applied, so chunks is exactly the game's recording; every other list lines up with chunks. Older logs without
+    hit points give None in hp."""
     header: dict = {}
     end = None
     chunks: list[str] = []
     auto: list[bool] = []
     marks: list = []
     hps: list = []
+    thoughts: list[str] = []
     msgs: list = []
     resumes = suspends = undos = 0
     state = "head"
@@ -182,6 +188,12 @@ def read_log(path: str, messages: bool = False) -> dict:
             if line.startswith(SUSPEND_MARKS):
                 suspends += 1
                 continue
+            if state == "steps" and chunks and line.startswith(THOUGHT_MARK):
+                th = line[len(THOUGHT_MARK):].strip()
+                if th == Z.THOUGHT_SAME:
+                    th = thoughts[-2] if len(thoughts) > 1 else ""
+                thoughts[-1] = th
+                continue
             if messages and state == "steps" and chunks and line.startswith(MSG_MARK):
                 msgs[-1].append(line[len(MSG_MARK):])
                 continue
@@ -199,6 +211,7 @@ def read_log(path: str, messages: bool = False) -> dict:
                 t, d = m.group(2), m.group(3)
                 marks.append((int(t), int(d)) if t.isdigit() and d.isdigit() else None)
                 hps.append(parse_hp(m.group(4)))
+                thoughts.append("")
                 msgs.append([])
                 continue
             m = UNDO_RE.match(line)
@@ -207,9 +220,9 @@ def read_log(path: str, messages: bool = False) -> dict:
                 k = int(m.group(1))
                 if k > len(chunks):
                     raise ValueError("undo past the start")
-                for col in (chunks, auto, marks, hps, msgs):
+                for col in (chunks, auto, marks, hps, thoughts, msgs):
                     del col[len(col) - k:]
-    out = {"header": header, "chunks": chunks, "auto": auto, "marks": marks, "hp": hps,
+    out = {"header": header, "chunks": chunks, "auto": auto, "marks": marks, "hp": hps, "thoughts": thoughts,
            "end": end, "resumes": resumes, "suspends": suspends, "undos": undos}
     if messages:
         out["messages"] = msgs
@@ -225,6 +238,23 @@ def parse_hp(t):
         return int(a), int(b)
     except ValueError:
         return None
+
+
+def is_ai(header: dict) -> bool:
+    """Was this game played by the computer? (Older logs have no player field: a person.)"""
+    return str(header.get("player", "")).startswith(PLAYER_AI)
+
+
+_TAG_RE = re.compile(r"^\[[^\]]*\]\s*")
+
+
+def thought_text(raw: str, lang: str = "en") -> str:
+    """A step's thought as shown to people: without the leading "[id values]", in one language."""
+    s = _TAG_RE.sub("", (raw or "").strip(), count=1)
+    if Z.SEP not in s:
+        return s
+    zh, _, en = s.partition(Z.SEP)
+    return (zh if lang == "zh" else en).strip()
 
 
 # ---------------------------------------------------------------- writing
@@ -286,6 +316,24 @@ class GameLog:
                     for zh, en in message_pairs(res):
                         lines.append(MSG_MARK + (zh if zh == en else Z.PAIR % (zh, en)))
             self.logged.extend(chunks[common:])
+        if lines:
+            self.write(lines)
+
+    def add_steps(self, steps) -> None:
+        """Append steps of a game played outside this module (`rogue_native.Player.advance`), one tuple per step:
+        number, keys, turn, level, hit points, maximum, thought, messages, message records."""
+        from types import SimpleNamespace
+        lines = []
+        for n, keys, turn, level, hp, max_hp, thought, messages, recs in steps:
+            if n != len(self.logged) + 1:
+                raise ValueError("step %d does not follow step %d" % (n, len(self.logged)))
+            lines.append(Z.STEP_LINE % (n, turn, level, "%d/%d" % (hp, max_hp), Z.KEYS_TAG, encode_keys(keys)))
+            if thought:
+                lines.append(THOUGHT_MARK + thought)
+            if messages or recs:
+                for zh, en in message_pairs(SimpleNamespace(messages=messages, message_records=recs)):
+                    lines.append(MSG_MARK + (zh if zh == en else Z.PAIR % (zh, en)))
+            self.logged.append(keys)
         if lines:
             self.write(lines)
 
@@ -467,20 +515,21 @@ class GameLogStore:
         return self._free_name(base + tail, "playing")
 
     def _header(self, game, meta: dict) -> list[str]:
-        from core.game import CORE_VERSION
+        from core import CORE_VERSION
         from .version import version_text
         rec = game.recording
+        ai = str(meta.get("player", "")).startswith(PLAYER_AI)
         return [Z.TITLE, HEADER_COMMENT,
                 "seed: %d" % rec.seed,
                 "rules: " + (rec.core_version or CORE_VERSION),
                 "version: " + version_text(),
                 "started: " + now_text(),
-                "player: " + PLAYER_HUMAN,
+                "player: " + str(meta.get("player") or PLAYER_HUMAN),
                 "name: " + str(meta.get("name", "")),
                 "keys: " + str(meta.get("keys", "")),
                 "language: " + str(meta.get("language", "")),
                 "options: " + json.dumps(rec.options.to_dict(), ensure_ascii=False, sort_keys=True),
-                STEPS_COMMENT, STEPS_HEAD]
+                STEPS_COMMENT] + ([Z.THOUGHTS_COMMENT] if ai else []) + [STEPS_HEAD]
 
     def new(self, game, meta: dict, backfill: bool = False) -> GameLog:
         """Start a new log (header included). backfill: a save is being loaded but its log was not found; say

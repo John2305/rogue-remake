@@ -343,6 +343,18 @@ UI3.update({
     "end.keep.failed": "Could not copy this game's log ({err})",
 })
 
+# Watching the computer play (frontend/aiwatch.py)
+UI3.update({
+    "title.ai": "Watch the AI",
+    "ai.menu.title": "The AI plays by itself. It sees only what you would see.",
+    "ai.menu.win": "The first game it won (recorded)",
+    "ai.menu.new": "A new game",
+    "ai.menu.best": "The deepest of {n} new games",
+    "ai.playing": "The AI is playing game {i} of {n}:  level {lv},  turn {t}     (Esc: stop)",
+    "ai.missing": "The computer player is not built yet (README, \"Running it\", step 4)",
+    "ai.failed": "The log of the AI's game could not be written ({err})",
+})
+
 # Watching a recorded game (frontend/watch.py)
 UI3.update({
     "title.watch": "Watch a recorded game",
@@ -370,6 +382,7 @@ UI3.update({
     "watch.levels.item": "Level {n} (from step {step})",
     "watch.result.title": "How this game ended",
     "watch.result.who": "Character: {name}",
+    "watch.result.ai": "Player: AI ({recipe})",
     "watch.result.how": "Result: {res}",
     "watch.result.level": "Reached level {n}",
     "watch.result.cause": "Killed by: {cause}",
@@ -384,6 +397,8 @@ UI3.update({
     "watch.btn.play": "Play",
     "watch.btn.step": "Step",
     "watch.btn.bar": "Hide",
+    "watch.btn.thoughts": "Thoughts on",
+    "watch.btn.thoughts.off": "Thoughts off",
     "watch.btn.slower": "Slower",
     "watch.btn.faster": "Faster",
     "watch.btn.next": "Next level",
@@ -391,6 +406,7 @@ UI3.update({
     "watch.btn.near_end": "Near end",
     "watch.btn.restart": "Start over",
     "watch.btn.back": "Back to list",
+    "watch.thought": "Thinking",
     "watch.end.restart": "Watch again ({key})",
     "watch.end.back": "Back (Esc)",
     "watch.end.page": "page {i}/{n}   Space: next page",
