@@ -1,33 +1,40 @@
 **English** | [简体中文](README.zh.md) | [日本語](README.ja.md)
 
-# Rogue 5.4.4 — a pixel-art remake
+# Rogue 5.4.4: a pixel-art remake and a computer player
 
-A remake of **Rogue** (1980), the dungeon crawler the word *roguelike* comes from, based on its last
-official release, **Rogue 5.4.4** (RogueForge, 2007).
+**Rogue** (1980) is the dungeon crawler the word *roguelike* comes from. This repository contains two things:
 
-The rules follow the original C source code: monsters, items, combat, hunger, traps and dungeon
-generation work the way they do in 5.4.4. The presentation is new and aimed at today's players:
-32×32 pixel art, animations, modern key bindings, mouse support, an in-game encyclopedia (the
-"Codex"), and an English / Simplified Chinese interface that can be switched at any time.
+- **A remake** of its last official release, Rogue 5.4.4 (RogueForge, 2007). The rules follow the original C
+  source code: monsters, items, combat, hunger, traps and dungeon generation work the way they do in 5.4.4.
+  The presentation is new: 32×32 pixel art, animations, modern key bindings, mouse support, an in-game
+  encyclopedia (the "Codex"), and an English / Simplified Chinese interface that can be switched at any time.
+- **A computer player** that plays it on its own and sees only what a person at the screen would see. It decides
+  with explicit rules and calculated odds. On 26 December 2026 it won for the first time, once in 618,901 games:
+  down to level 26, the Amulet of Yendor in hand, and all the way back up. Rogue is famous for being hard to win.
 
-Written in Python 3.14 with pygame-ce.
+![The computer player on level 25 of the game it won](docs/images/ai-thought.png)
 
-![A fight in a lit room](docs/images/gameplay.png)
+*Level 25 of the game it won. A griffin and a medusa, 26 of 65 hit points left. The box in the corner says what
+the computer player is thinking.*
+
+[Running it](#running-it-windows) · [The computer player](#the-computer-player) · [How to play](#how-to-play) ·
+[Technical notes](#technical-notes)
+
+Written in Python 3.14 with pygame-ce, and in Rust.
 
 | | |
 |---|---|
-| ![Inventory](docs/images/inventory.png) | ![Codex: monster page](docs/images/codex.png) |
-| Inventory list (the bottom panel always shows equipment and the pack) | The Codex: entries unlock as you meet monsters and identify items |
-
-![Chinese interface](docs/images/chinese-ui.png)
-
-*The same game with the Chinese interface (switch with F2).*
+| ![A fight in a lit room](docs/images/gameplay.png) | ![Codex: monster page](docs/images/codex.png) |
+| A fight in a lit room | The Codex: entries unlock as you meet monsters and identify items |
+| ![Inventory](docs/images/inventory.png) | ![Chinese interface](docs/images/chinese-ui.png) |
+| Inventory list (the bottom panel always shows equipment and the pack) | The same game in Chinese (switch with F2) |
 
 ## Running it (Windows)
 
-The easiest way: download `ROGUE-v0.2.1-windows.zip` from the
+The easiest way: download `ROGUE-v0.3.0-windows.zip` from the
 [Releases page](https://github.com/John2305/rogue-remake/releases), unzip it, and double-click
-`ROGUE.exe` in the `ROGUE-v0.2.1-windows` folder. No Python needed.
+`ROGUE.exe` in the `ROGUE-v0.3.0-windows` folder. No Python needed. **Watch the AI** on the title screen shows
+the game the computer won, or lets it play a new one.
 
 The steps below are for running from source.
 
@@ -45,6 +52,14 @@ The steps below are for running from source.
    .venv\Scripts\python.exe -m frontend
    ```
 
+4. Only if the computer player is to play new games: install **Rust** from [rustup.rs](https://rustup.rs/)
+   (on Windows it asks for the Visual Studio C++ build tools), open a new terminal and compile the player.
+   This takes a few minutes:
+
+   ```powershell
+   .venv\Scripts\python.exe -m pip install ./native
+   ```
+
 The game starts in English; press F2 at any time to switch to Simplified Chinese (the choice is
 remembered). The first start asks which key layout to use (modern or original Rogue keys); it can be
 changed later in Settings. Useful options: `--lang en` / `--lang zh`, `--fullscreen` (Alt+Enter
@@ -56,6 +71,90 @@ repository folder (both ignored by git).
 Background music is optional: the repository contains no music. To have some, put your own
 `game.ogg` into `frontend/assets/music/` (see the README there). Without it the game simply stays
 silent.
+
+## The computer player
+
+### Watch it
+
+The game it won, recorded with every key and every thought (needs no Rust):
+
+```powershell
+.venv\Scripts\python.exe -m ai replay
+```
+
+A new game, played now and then shown in the pixel version:
+
+```powershell
+.venv\Scripts\python.exe -m ai play
+```
+
+Most games end early, so `-m ai play --best-of 20` plays twenty and shows the one that got deepest. During
+playback Space pauses, `+` and `-` change the speed, `L` picks a level, `T` hides the thoughts.
+
+<!-- The winning game on video: https:// -->
+An earlier stage of the computer player on video (Bilibili): https://www.bilibili.com/video/BV1tKy8zdE5B/
+
+### What it sees
+
+The character screen and which squares are in view, the status line, the pack, the list of discoveries, the
+messages, and the turn counter and hunger estimate that the pixel version shows as well. Nothing else: not the
+unexplored part of the map, not the hit points of a monster or whether it is asleep, not what an unknown potion
+really is, not the seed. It answers with the same keys a person would press.
+
+The compiler checks this. During every build the player is compiled a second time on its own, without the game, and
+a rule that reaches into the game does not compile. What the player is told passes through two short files,
+`project.rs` and `step.rs` in [`native/src/ai/senses`](native/src/ai/senses).
+
+### How it decides
+
+It is a set of explicit rules, not a neural network. From what it sees it keeps an estimate of the whole
+situation: the map, where which monster was last seen and how much it can still take, what each unknown item could
+be. Then it asks the rules in a fixed order, and the first one with an answer wins:
+
+1. Can the next blow kill me? Get out: stairs, a scroll, a wand, a potion.
+2. A monster next to me: calculate the chance of winning, then fight, retreat to the stairs, or run.
+3. A monster on its way: shoot it, or wait for it at a good spot.
+4. Nobody around: wear better armour, test unknown items, rest, explore, look for hidden doors, move on.
+
+The chances are calculated exactly from the game's dice. A few last checks can still replace the answer, for
+example by drinking a potion before the blow. Every step is logged with the reason for it.
+
+### How it was built
+
+1. **First with full knowledge.** The first version was allowed to read everything inside the game. That showed
+   whether the strategy itself was any good.
+2. **Then the knowledge was taken away**, piece by piece: the map, the monsters, the hero's own hidden state, at
+   last the identity of the items. Each time the player had to learn to work it out from the screen.
+3. **Then it was made fast.** Rules and player were ported from Python to Rust. One desktop PC now plays about
+   120,000 games an hour, enough to measure small differences.
+4. **Then improved by experiment.** Old and new version play from the same position with the same dice, thousands
+   of times. Every new rule came with a switch and was kept only if it held up in dungeons it had not been tuned
+   on. In the end there were 428 switches, 138 of them on in the player that won. Most ideas made no difference.
+
+### Results
+
+On 26 December 2026 it played new games until it won one:
+
+| | Games |
+|---|---:|
+| played | 618,901 |
+| reached level 17 | 33,786 |
+| reached level 26 | 61 |
+| took the Amulet | 26 |
+| came home | **1** |
+
+It is far from winning regularly. The estimate is about one win in 8.5 million games. The chance of seeing one in
+618,901 was about 7%, so this first win came early. A quarter of the games end on level 1.
+
+The player comes in two versions, chosen with `--recipe`. `first-win` is the one that won, unchanged. `final`, the
+default, no longer searches for hidden doors inside mazes it has already walked completely. This command plays one
+long game with each and compares it with what the finished players did, key by key:
+
+```powershell
+.venv\Scripts\python.exe -m ai check
+```
+
+More about the inside, the measurements and the winning game: **[docs/ai.md](docs/ai.md)**.
 
 ## How to play
 
@@ -100,35 +199,43 @@ All keys can be rebound in Settings. The "original" layout uses the classic Rogu
   written down as a rules specification before implementing it (`docs/spec/`). The order
   of random calls is kept the same as in the C code. Places where the original has bugs or
   undefined behaviour are listed one by one in `docs/spec/quirks.md` (78 entries), each with the
-  decision taken: keep the original behaviour (the default), or fix it behind an option that is off
-  by default.
+  decision taken: keep the original behaviour (the default), fix it behind an option that is off by
+  default, or, where the C code is undefined, settle on one behaviour.
 - **Input model.** The original reads the keyboard in the middle of its functions. Here every
   function that reads a key is a Python generator that `yield`s a request for input, which lets the
   C control flow be translated almost line by line while the caller decides where keys come from.
 - **Text mode.** `core` keeps the same 80×24 character screen as the original. For example,
   `.venv\Scripts\python.exe tools\gen_level.py --seed 12345 --level 5` prints a generated level as
   text.
-- **Tests.** `.venv\Scripts\python.exe -m unittest` runs 516 tests of the rules and the
-  interface (no window is opened).
+- **The rules exist twice**, in Python (`core/`, easy to read next to the C source) and in Rust (`native/`,
+  fast enough for the computer player). The tests play games in both and compare the complete state after
+  every single input.
+- **Tests.** `.venv\Scripts\python.exe -m unittest` runs 531 tests of the rules, the interface and the
+  computer player (no window is opened; the ones that need the Rust module are skipped until it is built).
+  `cargo test` in `native/` runs another 191 (Python must be on the PATH).
 
 Repository layout:
 
 ```
 core/        game rules (no pygame)
-frontend/    pygame-ce interface: rendering, animation, input, codex, languages
+frontend/    pygame-ce interface: rendering, animation, input, codex, languages, playback of game logs
   assets/    32×32 sprites and icons, pixel fonts, music folder (empty)
+native/      the rules and the computer player in Rust, as the Python module rogue_native
+ai/          the computer player from Python: play, replay, check; games/ holds the game it won
+docs/ai.md   how the computer player works and how it was measured
 docs/spec/   rules specification written from the original source
 docs/i18n-glossary.md   English–Chinese names of monsters and items (read by the game)
-tools/       font generator, text-mode level printer
+tools/       font generator, text-mode level printer, helpers for the tests
 tests/       unit tests
-LICENSES/    licenses of the original Rogue, the Chinese font and pygame-ce
+LICENSES/    licenses of the original Rogue, the Chinese font, pygame-ce and the Rust libraries
 ```
 
-## Also in progress
+## How this was made
 
-A second line of work, still in development and not part of this repository: a program that plays
-Rogue on its own, built on the same game logic. Video (Bilibili):
-https://www.bilibili.com/video/BV1tKy8zdE5B/
+The code was written together with AI coding assistants. The author set the goal and the conditions (win from
+level 1 with only what the screen shows, and leave the rules of the game alone), decided what to build and what to
+leave out, and made the trade-offs. The last change, the difference between `first-win` and `final`, began with the
+author watching the winning game: it kept searching for doors where a maze cannot have any.
 
 ## License and credits
 
@@ -144,5 +251,7 @@ https://www.bilibili.com/video/BV1tKy8zdE5B/
   [`LICENSES/fusion-pixel-font/`](LICENSES/fusion-pixel-font/).
 - **pygame-ce** 2.5.8, GNU LGPL 2.1 or later, installed separately through `requirements.txt`:
   [`LICENSES/pygame-ce/`](LICENSES/pygame-ce/).
+- **Rust libraries** compiled into the computer player (PyO3 and what it needs), MIT / Apache 2.0:
+  [`LICENSES/rust/`](LICENSES/rust/).
 
 See [`LICENSES/README.md`](LICENSES/README.md) for details.
