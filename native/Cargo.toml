@@ -1,0 +1,17 @@
+[package]
+name = "rogue-native"
+version = "0.3.0"
+edition = "2024"
+publish = false
+license = "BSD-3-Clause"
+description = "Rogue 5.4.4 rules and a computer player, as a Python extension module"
+
+[lib]
+name = "rogue_native"
+crate-type = ["cdylib"]
+
+[dependencies]
+pyo3 = "=0.27.2"
+
+[profile.release]
+codegen-units = 4

@@ -1,2 +1,5 @@
 # keep the original Rogue license text byte-for-byte
 LICENSES/Rogue-5.4.4-LICENSE.TXT -text
+
+# third-party texts do not count as this project's languages
+LICENSES/** linguist-vendored
