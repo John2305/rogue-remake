@@ -39,7 +39,8 @@ class CrashAndVersionTest(unittest.TestCase):
             with mock.patch("frontend.paths.error_log", return_value=log), \
                     mock.patch.object(app, "_main", side_effect=RuntimeError("boom")):
                 self.assertEqual(app.main([]), 1)
-            text = open(log, encoding="utf-8").read()
+            with open(log, encoding="utf-8") as f:
+                text = f.read()
             self.assertIn("RuntimeError: boom", text)
             self.assertIn("v0.", text)
         finally:
