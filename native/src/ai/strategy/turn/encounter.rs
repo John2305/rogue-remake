@@ -13,10 +13,14 @@ impl Strategy {
         mut need: f64,
     ) -> Option<Decision> {
         let me = &w.me;
+        if awake.is_empty() && self.heal.walking() {
+            offer!(self.heal_walk(w, tree));
+        }
         if !awake.is_empty() {
             offer!(self.kit_scare_step(w, awake));
             offer!(self.stair_fight(w, tree, awake, inc));
             offer!(self.kit_hit_run(w, tree, awake));
+            offer!(self.heal_walk(w, tree));
             let order = self.order(w, awake);
             let tgt = order[0];
             let join = self.joiners(w, tree, awake);
@@ -305,6 +309,7 @@ impl Strategy {
         {
             return Some(d);
         }
+        offer!(self.heal_walk_first(w, tree));
         let order = self.order(w, &hot);
         let p = self.duel(w, &order, true).p_win;
         let rescue = self.items_rescue(

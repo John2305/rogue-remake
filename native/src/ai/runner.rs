@@ -46,7 +46,7 @@ impl Run {
     pub fn new(recipe: Recipe) -> Self {
         Self {
             recipe,
-            mind: Cognition::new(recipe == Recipe::Final),
+            mind: Cognition::new(recipe),
             brain: Strategy::new(),
             player: Player::new(Limits::default()),
             writer: LineWriter::default(),
@@ -75,6 +75,21 @@ impl Run {
 
     /// Play up to `budget` inputs. Ends early when the game is over or the player stops.
     pub fn advance(&mut self, driver: &mut Driver, budget: usize) -> Result<Vec<LogStep>, String> {
+        let mut log = Vec::new();
+        self.go_on(driver, budget, Some(&mut log))?;
+        Ok(log)
+    }
+    /// The same without a log, for playing many games. Returns the level now and the deepest level
+    /// on the way.
+    pub fn play(&mut self, driver: &mut Driver, budget: usize) -> Result<(i32, i32), String> {
+        self.go_on(driver, budget, None)
+    }
+    fn go_on(
+        &mut self,
+        driver: &mut Driver,
+        budget: usize,
+        mut log: Option<&mut Vec<LogStep>>,
+    ) -> Result<(i32, i32), String> {
         let mut host = GameHost {
             driver,
             mind: &mut self.mind,
@@ -82,7 +97,8 @@ impl Run {
             pack: &mut self.pack,
             last: &mut self.last,
         };
-        let mut log = Vec::new();
+        let mut level = host.status().level;
+        let mut deepest = level;
         for _ in 0..budget {
             if host.driver.ended.is_some() || self.outcome.is_some() {
                 break;
@@ -97,20 +113,24 @@ impl Run {
             };
             let res = host.send(&keys)?;
             let status = host.status();
-            log.push(LogStep {
-                number: host.driver.chunks.len(),
-                keys,
-                turn: host.turn(),
-                level: status.level,
-                hp: status.hp,
-                max_hp: status.max_hp,
-                thought: self.writer.line(thought.as_ref())?,
-                messages: res.messages.clone(),
-                records: res.message_records.clone(),
-            });
+            level = status.level;
+            deepest = deepest.max(level);
+            if let Some(log) = &mut log {
+                log.push(LogStep {
+                    number: host.driver.chunks.len(),
+                    keys,
+                    turn: host.turn(),
+                    level,
+                    hp: status.hp,
+                    max_hp: status.max_hp,
+                    thought: self.writer.line(thought.as_ref())?,
+                    messages: res.messages.clone(),
+                    records: res.message_records.clone(),
+                });
+            }
             self.player.after(&mut host, res);
         }
-        Ok(log)
+        Ok((level, deepest))
     }
 }
 

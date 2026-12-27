@@ -1,5 +1,5 @@
 //! Ordered item appearance priors and the twenty rounds of row/column normalization.
-use crate::ai::knowledge::{kind_prob, py_sum};
+use crate::ai::knowledge::{kind_prob, pow, py_sum};
 use std::collections::{BTreeMap, BTreeSet};
 
 pub type Counts = BTreeMap<String, i32>;
@@ -47,7 +47,7 @@ pub fn odds(
             app.clone(),
             support
                 .into_iter()
-                .map(|k| (k, (prior[k as usize] as f64).powf(count.max(1) as f64)))
+                .map(|k| (k, pow(prior[k as usize] as f64, count.max(1) as u32)))
                 .collect(),
         );
     }

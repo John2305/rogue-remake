@@ -1,20 +1,22 @@
-"""python -m ai: let the computer play, or watch the game it won."""
+"""python -m ai: let the computer play, one game or many, or watch the game it won."""
 
 from __future__ import annotations
 
 import argparse
 import hashlib
 import json
+import os
 import sys
 import time
 
-from . import run
+from frontend.paths import user_dir
+from . import batch, run
 
 # What the finished players did with one seed: number of inputs, SHA-256 of the inputs, how it ended, on which level.
 CHECK_SEED = 2010328847
 EXPECTED = {
     "first-win": (19783, "31486885575e1fdd", "won", 26),
-    "final": (12424, "3565d39af4d4fd9b", "killed", 24),
+    "final": (12996, "5a660bf8e477c551", "killed", 25),
 }
 
 
@@ -30,6 +32,12 @@ def describe(result: dict, turns: int) -> str:
 
 
 def show(path: str, lang: str | None) -> int:
+    try:
+        import pygame  # noqa: F401
+    except ImportError:
+        print("The pixel version needs pygame-ce and a screen (see the README). Without them use play --no-watch.",
+              file=sys.stderr)
+        return 2
     from frontend.app import main
     return main(["--watch", path] + (["--lang", lang] if lang else []))
 
@@ -81,11 +89,23 @@ def main(argv=None) -> int:
     p = sub.add_parser("replay", help="show the first game the computer won")
     p.add_argument("--lang", choices=("en", "zh"), help="language of the pixel version")
     p.set_defaults(run=replay)
+    p = sub.add_parser("batch", help="play new games in several processes until one is won (needs no screen)")
+    p.add_argument("--first", type=int, required=True, metavar="SEED", help="the first seed, the others follow it")
+    p.add_argument("--workers", type=int, default=max(1, (os.cpu_count() or 2) // 2), metavar="N",
+                   help="how many processes (default: half of the processors)")
+    p.add_argument("--games", type=int, default=0, metavar="N", help="stop after N games (default: only after a win)")
+    p.add_argument("--recipe", choices=run.RECIPES, default="final")
+    p.add_argument("--out", metavar="DIR", default=os.path.join(user_dir(), "ai-batch"),
+                   help="where the results go (default: userdata/ai-batch). The same command goes on where it stopped")
+    p.add_argument("--worker", action="store_true", help=argparse.SUPPRESS)     # one of the processes it starts
+    p.set_defaults(run=batch.main)
     p = sub.add_parser("check", help="does this build play exactly like the finished players?")
     p.set_defaults(run=check)
     a = ap.parse_args(argv)
     if a.command == "play" and a.best_of < 1:
         ap.error("--best-of needs at least one game")
+    if a.command == "batch" and (not 0 < a.first < 2 ** 31 or a.workers < 1 or a.games < 0):
+        ap.error("--first is a seed from 1 to 2147483647, --workers at least 1, --games at least 0")
     if a.command == "play" and a.seed is not None and a.best_of > 1:
         ap.error("--seed is one game: it cannot be combined with --best-of")
     try:

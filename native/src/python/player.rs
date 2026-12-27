@@ -50,6 +50,13 @@ impl Player {
     fn stop_reason(&self) -> (&str, &str) {
         (self.run.stop_reason(), self.run.error_text())
     }
+    /// Play up to `count` inputs of `game` without a log. Returns the level now and the deepest
+    /// level on the way.
+    fn play(&mut self, mut game: PyRefMut<'_, Game>, count: usize) -> PyResult<(i32, i32)> {
+        self.run
+            .play(&mut game.driver, count)
+            .map_err(PyRuntimeError::new_err)
+    }
     /// Play up to `count` inputs of `game`. Returns one tuple per input: number, keys, turn,
     /// level, hit points, maximum, thought, messages, message records.
     fn advance(

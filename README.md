@@ -133,26 +133,62 @@ example by drinking a potion before the blow. Every step is logged with the reas
 
 ### Results
 
-On 26 December 2026 it played new games until it won one:
+On 26 December 2026 it played new games until it won one. On the next day an improved version played for six hours:
 
-| | Games |
-|---|---:|
-| played | 618,901 |
-| reached level 17 | 33,786 |
-| reached level 26 | 61 |
-| took the Amulet | 26 |
-| came home | **1** |
+| | Games | Level 17 | Level 26 | Amulet | Came home |
+|---|---:|---:|---:|---:|---:|
+| 26 December, `first-win` | 618,901 | 33,786 | 61 | 26 | **1** |
+| 27 December, `final` | 261,014 | 14,860 | 23 | 9 | 0 |
 
-It is far from winning regularly. The estimate is about one win in 8.5 million games. The chance of seeing one in
-618,901 was about 7%, so this first win came early. A quarter of the games end on level 1.
+It is far from winning regularly. The estimate for `first-win` was one win in 8.5 million games. The chance of seeing
+one in 618,901 was about 7%, so this first win came early. For `final` a different calculation gives one in 2.2 million,
+with a wide margin ([how](docs/ai.md#after-the-win)). A quarter of the games end on level 1.
 
 The player comes in two versions, chosen with `--recipe`. `first-win` is the one that won, unchanged. `final`, the
-default, no longer searches for hidden doors inside mazes it has already walked completely. This command plays one
-long game with each and compares it with what the finished players did, key by key:
+default, has two changes that came from watching that win:
+
+- It no longer searches for hidden doors inside mazes it has already walked completely.
+- From level 17 on, a wounded hero does not stand and fight when the odds are bad. A monster that has to follow him
+  cannot strike, so he walks on over known ground and heals on the way. In a test 1,571 heroes in heavy armour were
+  played on from level 17: 10.9% came home with this rule, 6.9% without it.
+
+The package on the Releases page is still v0.3.0. Its `final` has only the first of the two changes.
+
+This command plays one long game with each version and compares it with what the finished players did, key by key:
 
 ```powershell
 .venv\Scripts\python.exe -m ai check
 ```
+
+### Many games, or a server without a screen
+
+The computer player needs neither a screen nor pygame. On Linux, with Python 3.14, [Rust](https://rustup.rs/) and a C
+compiler installed:
+
+```sh
+git clone https://github.com/John2305/rogue-remake.git
+cd rogue-remake
+python3.14 -m venv .venv
+.venv/bin/python -m pip install ./native
+.venv/bin/python -m ai check
+```
+
+`check` must say `ok` twice. One game, written to a text file with the reason for every step:
+
+```sh
+.venv/bin/python -m ai play --no-watch --seed 2013932568
+```
+
+New games in four processes, until one is won:
+
+```sh
+.venv/bin/python -m ai batch --first 1 --workers 4
+```
+
+They take the seeds one after the other, starting with `--first`. The results go to `userdata/ai-batch`: a line for
+every game, and all keys of the games that got to level 17. The keys of a won game are saved before anything else and
+checked by playing them again. Ctrl+C stops after the games in hand, and the same command goes on from there. It works
+the same way on Windows, with `.venv\Scripts\python.exe`.
 
 More about the inside, the measurements and the winning game: **[docs/ai.md](docs/ai.md)**.
 
@@ -210,9 +246,9 @@ All keys can be rebound in Settings. The "original" layout uses the classic Rogu
 - **The rules exist twice**, in Python (`core/`, easy to read next to the C source) and in Rust (`native/`,
   fast enough for the computer player). The tests play games in both and compare the complete state after
   every single input.
-- **Tests.** `.venv\Scripts\python.exe -m unittest` runs 531 tests of the rules, the interface and the
+- **Tests.** `.venv\Scripts\python.exe -m unittest` runs 535 tests of the rules, the interface and the
   computer player (no window is opened; the ones that need the Rust module are skipped until it is built).
-  `cargo test` in `native/` runs another 191 (Python must be on the PATH).
+  `cargo test` in `native/` runs another 202 (Python must be on the PATH).
 
 Repository layout:
 
@@ -221,7 +257,7 @@ core/        game rules (no pygame)
 frontend/    pygame-ce interface: rendering, animation, input, codex, languages, playback of game logs
   assets/    32×32 sprites and icons, pixel fonts, music folder (empty)
 native/      the rules and the computer player in Rust, as the Python module rogue_native
-ai/          the computer player from Python: play, replay, check; games/ holds the game it won
+ai/          the computer player from Python: play, batch, replay, check; games/ holds the game it won
 docs/ai.md   how the computer player works and how it was measured
 docs/spec/   rules specification written from the original source
 docs/i18n-glossary.md   English–Chinese names of monsters and items (read by the game)
@@ -234,8 +270,8 @@ LICENSES/    licenses of the original Rogue, the Chinese font, pygame-ce and the
 
 The code was written together with AI coding assistants. The author set the goal and the conditions (win from
 level 1 with only what the screen shows, and leave the rules of the game alone), decided what to build and what to
-leave out, and made the trade-offs. The last change, the difference between `first-win` and `final`, began with the
-author watching the winning game: it kept searching for doors where a maze cannot have any.
+leave out, and made the trade-offs. The first change after the win began with the author watching the winning game:
+it kept searching for doors where a maze cannot have any.
 
 ## License and credits
 

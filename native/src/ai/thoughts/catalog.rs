@@ -642,6 +642,10 @@ pub(super) fn templates(id: &str) -> Option<(&'static str, &'static str)> {
             "被{m}抓住了，可我正站在楼梯上：直接离开这一层（胜算 {p}%）",
             "Held by the {m}, but I'm on the stairs. Leaving this floor ({p}%)",
         ),
+        "flee.heal" => (
+            "{m}跟得上我，可我一直走它就打不着：边走边回血（{hp}/{max}）",
+            "The {m} can follow but not strike while I keep walking. Healing on the move ({hp}/{max})",
+        ),
         "flee.beat" => (
             "打不过{m}（胜算 {p}%），我能先到楼梯：就走（{n} 步）",
             "Can't beat the {m} ({p}%), but I'll reach the stairs first ({n} steps)",

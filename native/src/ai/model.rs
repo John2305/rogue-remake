@@ -162,6 +162,10 @@ pub struct World {
     pub room_dark: Vec<bool>,
     pub rooms_slot: Vec<i32>,
     pub item_odds: Vec<(char, Vec<(i32, f64)>)>,
+    /// `Final` only: the rules around walking on to heal (`strategy/turn/heal.rs`) are in force.
+    /// They start with the first arrival on level 17 and stay for the way home. On the levels
+    /// above, fewer heroes got through with them than without.
+    pub walks_to_heal: bool,
 }
 
 impl World {

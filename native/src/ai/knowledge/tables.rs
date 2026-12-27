@@ -82,6 +82,7 @@ pub const R_PROTECT: i32 = 0;
 pub const R_SUSTSTR: i32 = 2;
 pub const R_ADDHIT: i32 = 7;
 pub const R_ADDDAM: i32 = 8;
+pub const R_REGEN: i32 = 9;
 pub const ARMORS: [&str; 8] = [
     "leather armor",
     "ring mail",

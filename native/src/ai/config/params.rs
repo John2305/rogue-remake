@@ -194,6 +194,14 @@ pub struct Params {
     pub press_on_depth: i32,
     pub sweep_depth: i32,
     pub map_keep_to: i32,
+    pub heal_walk_lvl: i32,
+    pub heal_walk_below: f64,
+    pub heal_walk_until: f64,
+    pub heal_walk_odds: f64,
+    pub heal_walk_odds_weak: f64,
+    pub heal_walk_free: f64,
+    pub heal_walk_max: i32,
+    pub heal_walk_break: i32,
 }
 
 impl Default for Params {
@@ -409,6 +417,14 @@ impl Default for Params {
             press_on_depth: 10,
             sweep_depth: 1,
             map_keep_to: 25,
+            heal_walk_lvl: 8,
+            heal_walk_below: 0.7,
+            heal_walk_until: 0.95,
+            heal_walk_odds: 0.95,
+            heal_walk_odds_weak: 0.6,
+            heal_walk_free: 3.0,
+            heal_walk_max: 900,
+            heal_walk_break: 40,
         }
     }
 }

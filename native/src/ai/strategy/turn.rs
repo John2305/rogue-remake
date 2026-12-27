@@ -29,6 +29,7 @@ mod descend;
 mod encounter;
 mod escape;
 mod fetch;
+mod heal;
 mod meal;
 mod peacetime;
 mod ranged;
@@ -53,6 +54,7 @@ pub struct Strategy {
     pub explore: explore::State,
     pub unseen: unseen::State,
     pub press_on: press_on::State,
+    heal: heal::State,
     /// The amulet has been picked up.
     amulet_seen: bool,
     pub(super) return_rings_off: bool,
@@ -150,6 +152,7 @@ impl Strategy {
             explore: Default::default(),
             unseen: Default::default(),
             press_on: Default::default(),
+            heal: Default::default(),
             amulet_seen: false,
             return_rings_off: false,
             blacklist: Default::default(),
@@ -198,6 +201,7 @@ impl Strategy {
         self.passing = None;
         self.circuit = None;
         self.around = None;
+        self.heal = Default::default();
         self.faded = None;
         self.best_dist.clear();
         self.feared.clear();

@@ -52,7 +52,7 @@ class AiGame:
         self.options = GameOptions(name="AI")
         self.game = rust.Game(self.seed, self.options)
         self.player = rust.Player(recipe)
-        self.level = 1
+        self.level = self.deepest = 1
         self.path: str | None = None
         self.log = None
         if log_dir is not None:
@@ -84,15 +84,19 @@ class AiGame:
 
     def advance(self, count: int = 200) -> bool:
         """Play on for at most `count` inputs. True when the game is over."""
+        if self.log is None:
+            self.level, deepest = self.player.play(self.game, count)
+            self.deepest = max(self.deepest, deepest)
+            return self.done
         steps = self.player.advance(self.game, count)
         if steps:
             self.level = steps[-1][3]
-        if self.log is not None:
-            self.log.add_steps(steps)
-            if self.done and self.path is None:
-                if self.game.over:
-                    self.log.finish(self, self.result)
-                self.path = self.log.path
+            self.deepest = max(self.deepest, max(step[3] for step in steps))
+        self.log.add_steps(steps)
+        if self.done and self.path is None:
+            if self.game.over:
+                self.log.finish(self, self.result)
+            self.path = self.log.path
         return self.done
 
     def play(self) -> "AiGame":

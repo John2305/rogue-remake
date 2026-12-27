@@ -12,6 +12,8 @@ use std::collections::{BTreeMap, BTreeSet};
 mod awake_tests;
 mod contact;
 mod effects;
+#[cfg(test)]
+mod strike_tests;
 mod update;
 
 const RELINK: i32 = 20;

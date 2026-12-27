@@ -159,6 +159,7 @@ impl MonTrack {
             }
         }
         let mut names = BTreeSet::new();
+        let mut blows: BTreeMap<String, i32> = BTreeMap::new();
         let mut unseen = 0;
         for r in &recs {
             if matches!(r.id, "hit" | "miss")
@@ -169,6 +170,7 @@ impl MonTrack {
                     unseen += 1;
                 } else if let Some(n) = mon_name(Some(er)) {
                     names.insert(n.to_owned());
+                    *blows.entry(n.to_owned()).or_default() += 1;
                 }
             }
         }
@@ -331,12 +333,21 @@ impl MonTrack {
         {
             *adjacent.entry(t.letter).or_insert(0) += 1;
         }
+        // While hallucinating the name in a blow is made up, but only a creature the hero can see
+        // gets a name. Someone beside him is awake: do not take it for a sleeper because it stands
+        // still and fights.
+        let blow = w.walks_to_heal && halluc && !names.is_empty();
         for t in self
             .tracks
             .values_mut()
             .filter(|t| t.on_screen && t.lost_at.is_none())
         {
             let near = chebyshev(t.pos, hero) <= 1;
+            if near && blow {
+                t.awake = Some(true);
+                t.hit_me = true;
+                t.still = turn;
+            }
             if near
                 && names.contains(k::monster_name(&t.letter.to_string()))
                 && adjacent.get(&t.letter) == Some(&1)
@@ -344,6 +355,24 @@ impl MonTrack {
             {
                 t.awake = Some(true);
                 t.hit_me = true;
+                t.still = turn;
+            }
+            // Two of a kind at his side: each sends one message a turn (fight.c, attack). As many
+            // as there are creatures come from all of them. With fewer nobody can tell who struck,
+            // but none of them may pass for a sleeper because it kept its place.
+            let same = adjacent.get(&t.letter).copied().unwrap_or(0);
+            if near
+                && w.walks_to_heal
+                && !halluc
+                && same > 1
+                && let Some(&n) = blows.get(k::monster_name(&t.letter.to_string()))
+            {
+                if n >= same && acc.turns == 1 {
+                    t.awake = Some(true);
+                    t.hit_me = true;
+                } else if t.awake == Some(false) {
+                    t.awake = None;
+                }
                 t.still = turn;
             }
             if t.letter == 'M' && near && t.awake == Some(true) {
@@ -461,10 +490,13 @@ impl MonTrack {
                 t.awake = Some(false);
             }
         }
-        let near = self
-            .tracks
-            .values()
-            .any(|t| t.on_screen && t.lost_at.is_none() && chebyshev(t.pos, hero) <= 1);
+        // A blow from "something" cannot come from a visible sleeper next to the hero.
+        let near = self.tracks.values().any(|t| {
+            t.on_screen
+                && t.lost_at.is_none()
+                && chebyshev(t.pos, hero) <= 1
+                && !(w.walks_to_heal && t.awake == Some(false))
+        });
         if unseen > 0 {
             if !near {
                 self.unseen_hits.extend(std::iter::repeat_n(turn, unseen));

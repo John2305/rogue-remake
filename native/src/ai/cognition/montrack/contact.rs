@@ -19,6 +19,19 @@ impl MonTrack {
         true
     }
 
+    /// A blow that killed something unseen also ends the evidence it left. Whoever else is about
+    /// will strike again and be heard.
+    pub(in crate::ai::cognition) fn forget_unseen_dead(&mut self, acc: &Acc) {
+        if msg_recs(&acc.message_records).iter().any(|r| {
+            r.id == "defeated"
+                && sub(r, "mon")
+                    .or_else(|| sub(r, "ee"))
+                    .is_some_and(is_unseen)
+        }) {
+            self.unseen_hits.clear();
+        }
+    }
+
     /// Retire the previous contact before matching the new frame. A
     /// post-redraw ray query could instead remove the replacement.
     pub(super) fn replacement(&self, view: &PublicView, acc: &Acc, w: &World) -> Option<i32> {
@@ -305,6 +318,33 @@ mod tests {
         w.turn += 1;
         v.screen[2][17] = 'F';
         (t, w, v)
+    }
+
+    #[test]
+    fn killing_the_unseen_foe_ends_the_evidence_it_left() {
+        for (id, unseen, kept) in [
+            ("hit", true, true),
+            ("defeated", false, true),
+            ("defeated", true, false),
+        ] {
+            let (mut t, _, _) = setup();
+            t.unseen_hits = vec![9];
+            let foe = Record::new("mon").arg("unseen", unseen);
+            let part = Part {
+                tag: Tag::Structured(Record::new(id).arg("mon", foe)),
+                text: String::new(),
+                split: "",
+            };
+            t.forget_unseen_dead(&Acc {
+                turns: 1,
+                message_records: vec![MessageRecord {
+                    parts: vec![part],
+                    capitalize: false,
+                }],
+                ..Acc::default()
+            });
+            assert_eq!(!t.unseen_hits.is_empty(), kept, "{id} {unseen}");
+        }
     }
 
     #[test]

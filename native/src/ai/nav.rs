@@ -341,6 +341,8 @@ fn cached_tree(lm: NavMap, s: usize, ok: &[u8]) -> Option<(Rc<DistMap>, Rc<CellM
 pub struct Tree<'a> {
     pub lm: NavMap<'a>,
     pub s: usize,
+    /// The squares the paths may use.
+    pub ok: Vec<u8>,
     pub dist: Rc<DistMap>,
     pub par: Rc<CellMap<i32>>,
 }
@@ -369,7 +371,13 @@ impl<'a> Tree<'a> {
             });
             (dist, par)
         });
-        Self { lm, s, dist, par }
+        Self {
+            lm,
+            s,
+            ok,
+            dist,
+            par,
+        }
     }
     pub fn entry(&self, g: usize) -> Option<(usize, i32)> {
         if let Some(&d) = self.dist.get(g) {

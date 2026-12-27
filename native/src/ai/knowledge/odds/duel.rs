@@ -211,7 +211,7 @@ fn compute(me: &Fighter, foes: &[Foe], opts: DuelOptions, exposed: usize) -> Due
             if slow && t % 2 == 1 {
                 cur = hit_me(&cur, &sl_nz);
             } else if let Some(q) = cq {
-                let w0 = miss0.powf((t + t.min(opts.haste)) as f64);
+                let w0 = pow(miss0, (t + t.min(opts.haste)) as u32);
                 let mut mix: Vec<_> = a0.iter().map(|x| x * (w0 + (1. - w0) * q)).collect();
                 mix[0] += (1. - w0) * (1. - q);
                 cur = hit_me(&cur, &nz(&conv(&mix, &others)));

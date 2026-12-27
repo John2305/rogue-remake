@@ -358,6 +358,12 @@ impl Strategy {
             return None;
         }
         let path = tree.path_to(idx(stairs)).filter(|p| !p.is_empty())?;
+        // The way there would heal him before he arrives, and then he would turn back.
+        if w.walks_to_heal
+            && (me.max_hp - me.hp) as f32 <= super::heal::healing(w) * path.len() as f32
+        {
+            return None;
+        }
         let (halo, room) = self.sleeper_zones(w);
         let Some(&bad) = path.iter().find(|c| halo.contains(c) || room.contains(c)) else {
             let goal = Goal::at("rest", stairs);
@@ -503,6 +509,23 @@ mod tests {
         m.ground[idx((9, 60))] = '+';
         m.version += 1;
         assert!(ask(&w).is_none());
+    }
+
+    #[test]
+    fn a_few_missing_points_are_not_worth_the_way_back_to_the_stairs() {
+        // Level 11 heals 5 points in six quiet turns: fifteen steps bring back twelve.
+        for (hp, heals_on_the_way) in [(17, true), (5, false)] {
+            let mut w = passage((9, 45), hp);
+            w.depth = 20;
+            w.me.lvl = 11;
+            w.stairs = Some((9, 60));
+            for walks_to_heal in [false, true] {
+                w.walks_to_heal = walks_to_heal;
+                let t = Tree::new(w.map.nav(), idx(w.me.pos), &[], &[], false);
+                let goes = Strategy::new().rest_away(&w, &t).is_some();
+                assert_eq!(goes, !(walks_to_heal && heals_on_the_way), "{hp}");
+            }
+        }
     }
 
     #[test]

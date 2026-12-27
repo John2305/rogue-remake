@@ -267,6 +267,35 @@ pub(crate) fn py_sum(values: impl IntoIterator<Item = f64>) -> f64 {
         hi
     }
 }
+/// `x` to the power `n`. `f64::powf` is left to the C library, which does not promise the last digit:
+/// it can differ from one system to the next. A game must not depend on the system it is played on,
+/// so the odds use this instead: repeated squaring with twice the precision, rounded once at the end.
+pub(crate) fn pow(x: f64, mut n: u32) -> f64 {
+    let (mut result, mut square) = ((1., 0.), (x, 0.));
+    while n > 0 {
+        if n & 1 == 1 {
+            result = mul_twofold(result, square);
+        }
+        n >>= 1;
+        if n > 0 {
+            square = mul_twofold(square, square);
+        }
+    }
+    result.0 + result.1
+}
+/// The product of two numbers that are each the sum of a large and a small part (Dekker).
+fn mul_twofold((a, b): (f64, f64), (c, d): (f64, f64)) -> (f64, f64) {
+    let split = |v: f64| {
+        let t = 134_217_729. * v;
+        let high = t - (t - v);
+        (high, v - high)
+    };
+    let product = a * c;
+    let ((ah, al), (ch, cl)) = (split(a), split(c));
+    let rest = ((ah * ch - product) + ah * cl + al * ch) + al * cl + (a * d + b * c);
+    let sum = product + rest;
+    (sum, rest - (sum - product))
+}
 pub fn mean_dice(s: &str) -> f64 {
     py_sum(
         parse_dice(s)
@@ -500,4 +529,24 @@ pub fn kind_name(cls: char, which: Option<i32>) -> &'static str {
         _ => None,
     }
     .unwrap_or("?")
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn powers_are_exact_to_the_last_digit() {
+        for (x, n, result) in [
+            (27., 11, 5559060566555523.),
+            (0.35, 7, 0.0006433929687499997),
+            (0.95, 404, 1.0007752046919397e-9),
+            (0.6499999999999999, 33, 6.701017763813612e-7),
+            (0.9583333333333333, 284, 5.632650219099351e-6), // powf on Windows: ...504e-6
+            (0., 3, 0.),
+            (1., 800, 1.),
+        ] {
+            assert_eq!(pow(x, n), result, "{x} ^ {n}");
+        }
+    }
 }

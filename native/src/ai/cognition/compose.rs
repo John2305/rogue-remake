@@ -6,6 +6,7 @@ use super::{
     screenmap::{ScreenMap, public_message_id},
     selfstate::SelfState,
 };
+use crate::ai::config::Recipe;
 use crate::ai::model::World;
 use crate::ai::nav::Pos;
 use crate::ai::senses::Observation;
@@ -14,6 +15,7 @@ use crate::ai::value::Value;
 /// The player's picture of the game, rebuilt at every command prompt.
 #[derive(Clone)]
 pub struct Cognition {
+    recipe: Recipe,
     map: ScreenMap,
     mons: MonTrack,
     own: SelfState,
@@ -25,10 +27,11 @@ pub struct Cognition {
     kills: i32,
 }
 impl Cognition {
-    pub fn new(skip_walked_mazes: bool) -> Self {
+    pub fn new(recipe: Recipe) -> Self {
         let mut map = ScreenMap::default();
-        map.skip_walked_mazes = skip_walked_mazes;
+        map.skip_walked_mazes = recipe == Recipe::Final;
         Self {
+            recipe,
             map,
             mons: MonTrack::new(),
             own: SelfState::new(),
@@ -82,6 +85,7 @@ impl Cognition {
         self.max_depth = self.max_depth.max(w.depth);
         self.kills += w.events.iter().filter(|id| *id == "defeated").count() as i32;
         w.max_depth = self.max_depth;
+        w.walks_to_heal = self.recipe == Recipe::Final && w.max_depth >= 17;
         w.level_turns = w.turn - self.level_start;
         w.kills = self.kills;
         self.map.update(v, &raw.acc, &mut w);
@@ -111,6 +115,9 @@ impl Cognition {
         if sound && self.mons.forget_before_hold(&raw.acc) {
             w.extra.set("heard_hold", true);
         }
+        if !new_level && w.walks_to_heal {
+            self.mons.forget_unseen_dead(&raw.acc);
+        }
         self.mons.update(v, &raw.acc, &mut w);
         if let Some((old, repeated)) = step
             && w.extra
@@ -127,5 +134,33 @@ impl Cognition {
         self.own.note_world(&w);
         self.mons.note_observation(&w, same_pack);
         self.current.insert(w)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::ai::cognition::test_support::frame;
+    use crate::ai::senses::Acc;
+
+    #[test]
+    fn the_final_player_walks_to_heal_from_level_17_on_and_all_the_way_home() {
+        for (recipe, expected) in [
+            (Recipe::Final, [false, true, true]),
+            (Recipe::FirstWin, [false; 3]),
+        ] {
+            let mut mind = Cognition::new(recipe);
+            let walks = [16, 17, 9].map(|level| {
+                let mut view = frame((6, 10));
+                view.status.level = level;
+                let seen = Observation {
+                    view,
+                    result: None,
+                    acc: Acc::default(),
+                };
+                mind.observe(&seen).walks_to_heal
+            });
+            assert_eq!(walks, expected, "{}", recipe.name());
+        }
     }
 }

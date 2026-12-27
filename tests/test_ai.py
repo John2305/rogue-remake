@@ -1,11 +1,14 @@
-"""The computer player: it plays the same games as the finished players, by the same rules as core/, and the pixel
-version shows its games with its thoughts.
+"""The computer player: it plays the same games as the finished players, by the same rules as core/, on a server
+without a screen too, and the pixel version shows its games with its thoughts.
 
 Tests that need the extension module are skipped until it is built (see the README).
 """
 
+import gzip
 import hashlib
+import json
 import os
+import subprocess
 import sys
 import tempfile
 import unittest
@@ -14,6 +17,7 @@ from unittest import mock
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 import ai.run as run  # noqa: E402
+from ai import batch  # noqa: E402
 from ai.__main__ import CHECK_SEED, EXPECTED, keys_hash  # noqa: E402
 from core import Game  # noqa: E402
 from frontend import gamelog, watch  # noqa: E402
@@ -105,6 +109,78 @@ class LogTest(unittest.TestCase):
             game.send(keys)
             self.assertEqual(game.turn, mark[0])
         self.assertEqual((game.result["reason"], str(game.result["score"])), ("won", info["end"]["score"]))
+
+
+@needs_native
+class ServerTest(unittest.TestCase):
+    """Playing without pygame and without a screen: one game, or a batch in several processes."""
+
+    # a system that is not Windows and has no pygame, as far as Python can tell
+    SERVER = ("import sys; sys.platform = 'linux'; sys.modules['pygame'] = None; "
+              "from ai.__main__ import main; sys.exit(main(sys.argv[1:]))")
+
+    def setUp(self):
+        self.dir = tempfile.TemporaryDirectory()
+        self.addCleanup(self.dir.cleanup)
+
+    def run_python(self, *args):
+        return subprocess.run([sys.executable, *args], cwd=os.path.dirname(os.path.dirname(os.path.abspath(__file__))),
+                              env=dict(os.environ, PYTHONIOENCODING="utf-8"), capture_output=True, text=True,
+                              encoding="utf-8")
+
+    def read(self, *names):
+        with open(os.path.join(self.dir.name, *names), encoding="utf-8") as f:
+            return f.read()
+
+    def test_one_game_without_pygame(self):
+        p = self.run_python("-c", self.SERVER, "play", "--no-watch", "--seed", "11", "--log-dir", self.dir.name)
+        self.assertEqual((p.returncode, p.stderr, len(os.listdir(self.dir.name))), (0, "", 1))
+        p = self.run_python("-c", self.SERVER, "replay")
+        self.assertEqual(p.returncode, 2)
+        self.assertIn("play --no-watch", p.stderr)
+
+    def batch(self, first, games, workers, recipe="final"):
+        p = self.run_python("-m", "ai", "batch", "--first", str(first), "--games", str(games),
+                            "--workers", str(workers), "--recipe", recipe, "--out", self.dir.name)
+        self.assertEqual((p.returncode, p.stderr), (0, ""), p.stdout)
+        return p.stdout, batch.table(self.dir.name)
+
+    def test_a_batch_goes_on_where_it_stopped(self):
+        _, rows = self.batch(5000, 5, 2)
+        self.assertEqual({row[0] for row in rows}, set(range(5000, 5005)))
+        with open(os.path.join(self.dir.name, "games.csv"), "a", encoding="utf-8") as f:
+            f.write("5005,3,0,kil")                     # the computer was switched off in the middle of a line
+        _, more = self.batch(5000, 9, 3)
+        self.assertEqual(more[:5], rows)
+        self.assertEqual(sorted(row[0] for row in more), list(range(5000, 5009)))
+        for seed, level, _amulet, end in more[:3]:
+            g = run.AiGame("final", seed).play()
+            self.assertEqual((level, end), (g.deepest, "killed by " + g.result["killer"]))
+        self.assertEqual(os.listdir(os.path.join(self.dir.name, "playing")), [])
+
+    def test_a_batch_stops_at_a_win_and_keeps_its_keys(self):
+        said, rows = self.batch(CHECK_SEED, 1000, 1, "first-win")
+        self.assertIn("WON with seed %d" % CHECK_SEED, said)
+        self.assertEqual(rows, [(CHECK_SEED, 26, 1, "won")])
+        self.assertTrue(self.read("won", "%d-checked.txt" % CHECK_SEED).startswith("the same game, won: 19783 keys"))
+        again = batch.replay(os.path.join(self.dir.name, "won", "%d-keys.json" % CHECK_SEED))
+        self.assertEqual((again.result["reason"], keys_hash(again.chunks())[:16]), ("won", EXPECTED["first-win"][1]))
+        self.assertEqual(sum(n.endswith("-AI-won.txt") for n in os.listdir(os.path.join(self.dir.name, "won"))), 1)
+        with gzip.open(os.path.join(self.dir.name, "deep.jsonl.gz"), "rt", encoding="utf-8") as f:
+            deep = [json.loads(line) for line in f]
+        self.assertEqual([(d["seed"], d["level"], d["end"], len(d["keys"])) for d in deep],
+                         [(CHECK_SEED, 26, "won", 19783)])
+        self.assertIn("already won", self.batch(CHECK_SEED, 1000, 1, "first-win")[0])
+
+    def test_the_keys_of_a_win_are_safe_when_everything_else_fails(self):
+        os.mkdir(os.path.join(self.dir.name, "won"))
+        g = run.AiGame("final", 11).play()
+        with mock.patch.object(batch, "replay", lambda path: run.AiGame("final", 12).play().game), \
+                mock.patch.object(run, "GameLogStore", side_effect=OSError("disk full")):
+            batch.save_win(g, self.dir.name)
+        self.assertEqual(json.loads(self.read("won", "11-keys.json"))["keys"], list(g.game.chunks()))
+        self.assertTrue(self.read("won", "11-checked.txt").startswith("NOT THE SAME"))
+        self.assertIn("disk full", self.read("won", "11-error.txt"))
 
 
 class ThoughtTextTest(unittest.TestCase):

@@ -13,6 +13,7 @@ How to run it is in the [README](../README.md#the-computer-player); `python` bel
 6. [How versions were compared](#how-versions-were-compared)
 7. [Results](#results)
 8. [The winning game](#the-winning-game)
+9. [After the win](#after-the-win)
 
 ## What it can see
 
@@ -58,7 +59,7 @@ The rules themselves are in `strategy`:
 
 | Folder or file | Rules for |
 |---|---|
-| `turn` | the order of the rules (`decide.rs`), fights, ways out, shooting, quiet moments |
+| `turn` | the order of the rules (`decide.rs`), fights, ways out, walking on to heal, shooting, quiet moments |
 | `stair` | fighting, resting and waiting on the stairs, where one key ends a fight |
 | `items`, `kit`, `outs.rs` | what to wear and carry, testing unknown items, the tool that turns a losing fight |
 | `explore`, `deadend.rs`, `restspot.rs` | where to go next, where to search for a hidden door |
@@ -143,12 +144,12 @@ rule, measure.
   not been used for anything.
 - **"No effect" is a result.** Most ideas made no measurable difference and stayed off.
 
-The last change shows the kind of answer this gives. The first winner searched for hidden doors inside mazes
-it had already walked completely. The fix was tried from 866 unused positions, 6,928 pairs: 4,088 of the old
-and 4,098 of the new version left the level alive, a difference of +0.14 percentage points (95% interval
-−0.16 to +0.46). So it does not play measurably better. It stops wasting time: in the two mazes of the
-winning game the searches went from 99 and 59 on average down to 30 and 5. That is the whole difference
-between the two versions, `first-win` and `final`.
+The first change after the win shows the kind of answer this gives. The first winner searched for hidden doors
+inside mazes it had already walked completely. The fix was tried from 866 unused positions, 6,928 pairs: 4,088
+of the old and 4,098 of the new version left the level alive, a difference of +0.14 percentage points (95%
+interval −0.16 to +0.46). So it does not play measurably better. It stops wasting time: in the two mazes of
+the winning game the searches went from 99 and 59 on average down to 30 and 5. This is one of the two
+differences between `first-win` and `final`. The other is described in [After the win](#after-the-win).
 
 **Would a trained model decide better?** That was measured too. In 2,400 critical moments every option was tried a
 hundred times with new dice, and the best one was chosen with that hindsight. The chance of leaving the level alive
@@ -158,9 +159,9 @@ advantage was knowledge the screen does not give: which potion heals, what waits
 stayed.
 
 In this repository the switches are gone. What was on is simply the code, what was off has been removed. That
-this changed nothing was tested against the finished players: 2,326 games of each version, 16.3 million inputs,
-not one different. `python -m ai check` repeats the test with one long game each (19,783 and 12,424 inputs,
-compared by SHA-256).
+this changed nothing was tested against the finished players: 2,326 games of each version, and the 2,475 games of
+27 December in which `final` had got to level 20 or deeper. Of 36.5 million inputs not one was different.
+`python -m ai check` repeats the test with one long game each (19,783 and 12,996 inputs, compared by SHA-256).
 
 ## Results
 
@@ -217,3 +218,61 @@ In the viewer, press `L` to pick a level.
 The keys of the first run were lost while the result was being saved. The game in this repository was played
 again by the same program with the same seed. 65 other games of that day whose keys had been saved, among
 them all 25 others that took the Amulet, were repeated in the same way: 545,847 inputs, not one different.
+
+## After the win
+
+The winning game was looked at step by step. 52 of its decisions were repeated a few hundred times each with new dice,
+as they were played and the other way: 9 were right, 40 made no difference, 3 were mistakes. The mistakes had one thing
+in common. The player had asked whether it could win a fight, not what the fight would cost.
+
+One new rule came out of this (`strategy/turn/heal.rs`). A monster that has to take a step to get next to the hero
+cannot strike in that turn. From experience level 8 on the hero heals every third quiet turn, and monsters never heal.
+So a hero with less than 70% of his hit points, and pursuers he does not beat with 95% certainty, walks on over known
+ground instead of trading blows, and turns round to fight at 95%. For every step he looks up to 24 steps ahead for
+squares where nobody can strike him. A dragon breathes fire from afar, so the rule leaves dragons to the others. Two
+blows on the way end the walk for a while.
+
+Part of the rule is a better idea of who is awake: two griffins that struck from both sides used to pass for sleepers,
+because nobody could tell which of them had struck.
+
+The test: 1,571 heroes from games not used before were played on from their arrival on level 17, with and without the
+rule, with the same dice. Each was given plate mail of protection 17, so that enough of them got far.
+
+| | without | with | difference (95% interval) |
+|---|---:|---:|---:|
+| reached level 26 | 22.3% | 26.1% | +3.8 (±2.2) |
+| took the Amulet | 16.2% | 19.7% | +3.5 (±2.1) |
+| came home | 6.9% | 10.9% | +4.0 (±1.7) |
+
+Two small habits went as well: turning back to the stairs for a rest when the walk there would heal the hero anyway, and
+striking at empty squares after killing something unseen. That made no measurable difference.
+
+On the levels above, the new rules did harm: of 767 heroes who started on level 8, 45.5% instead of 48.8% reached level
+17. So they begin with the first arrival on level 17 and stay for the way home. Up to there `final` plays as it did
+without them.
+
+On 27 December 2026 `final` played 261,014 new games in six hours. 14,860 reached level 17, 2,475 level 20 and 23 level
+26, nine took the Amulet, and none came home. That is too little to be compared with the day before.
+
+The estimate for `final` starts from the 618,901 games of 26 December. The 288 heroes with good armour on level 17 and
+the 25 others who had taken the Amulet were played on from there, some 70,000 times in all. With the new rules that day
+would have brought 0.28 wins on average: **one win in 2.2 million games** (95% interval 1.3 to 5.2 million). The same
+calculation gives 3.0 million without them (1.5 to 12.4 million), where the method above gave 8.5 million for
+`first-win`. All of these numbers hang on a few lucky heroes.
+
+The nine who took the Amulet on 27 December, and where the way home ended:
+
+| Seed | Level | |
+|---|---:|---|
+| 2011402029 | 25 | dragon |
+| 2011406780 | 26 | dragon |
+| 2011956581 | 25 | medusa |
+| 2012754758 | 26 | griffin |
+| 2013112618 | 26 | griffin |
+| 2013532487 | 25 | dragon |
+| 2013932568 | 27 | medusa |
+| 2013935046 | 26 | griffin |
+| 2014916197 | 26 | griffin |
+
+`python -m ai play --seed 2013932568` plays one of them again and shows it, every step with its reason.
+`--no-watch` only writes the text file.
