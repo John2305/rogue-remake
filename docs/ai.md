@@ -12,8 +12,9 @@ How to run it is in the [README](../README.md#the-computer-player); `python` bel
 5. [Making sure it does not peek](#making-sure-it-does-not-peek)
 6. [How versions were compared](#how-versions-were-compared)
 7. [Results](#results)
-8. [The winning game](#the-winning-game)
-9. [After the win](#after-the-win)
+8. [The first win](#the-first-win)
+9. [After the first win](#after-the-first-win)
+10. [The second win](#the-second-win)
 
 ## What it can see
 
@@ -139,17 +140,17 @@ rule, measure.
   of times, and are compared pair by pair.
 - **Every rule came with a switch, off by default.** With all switches off the program had to play 2,000
   old games exactly as before, key for key, before anything was measured. In the end there were 428
-  switches; 138 are on in the player that won.
+  switches; 138 are on in the player that won first.
 - **New dungeons for the verdict.** A rule was tuned on one set of dungeons and judged on another that had
   not been used for anything.
 - **"No effect" is a result.** Most ideas made no measurable difference and stayed off.
 
-The first change after the win shows the kind of answer this gives. The first winner searched for hidden doors
+The first change after the first win shows the kind of answer this gives. That player had searched for hidden doors
 inside mazes it had already walked completely. The fix was tried from 866 unused positions, 6,928 pairs: 4,088
 of the old and 4,098 of the new version left the level alive, a difference of +0.14 percentage points (95%
 interval −0.16 to +0.46). So it does not play measurably better. It stops wasting time: in the two mazes of
-the winning game the searches went from 99 and 59 on average down to 30 and 5. This is one of the two
-differences between `first-win` and `final`. The other is described in [After the win](#after-the-win).
+that game the searches went from 99 and 59 on average down to 30 and 5. This is one of the two differences
+between `first-win` and `final`. The other is described in [After the first win](#after-the-first-win).
 
 **Would a trained model decide better?** That was measured too. In 2,400 critical moments every option was tried a
 hundred times with new dice, and the best one was chosen with that hindsight. The chance of leaving the level alive
@@ -181,16 +182,18 @@ eight threads, until one was won.
 The way down is hard from the start: a quarter of the games end on level 1, where the hero has twelve hit
 points, and half of them do not get past level 5.
 
+What `final` did from the next day on is in [The second win](#the-second-win).
+
 **How often does it win?** One win in a day cannot tell. The rate had been estimated the day before by
 multilevel splitting, a method for rare events: 44,939 dungeons set aside for this were played as far as level
 17, each of the 2,068 heroes who got there went on 128 times with new dice, and from each of the 152 times one
 of them took the Amulet the way home was tried 256 times. Another 749 dungeons of the same collection had been
 used in earlier experiments and were left out. In every one of them a hero had once reached level 17, so the rest
 is a little too hard, and the estimate is weighted for that. It then expects 5.5% of all games to reach level 17,
-as they did on the winning day, and **one win in 8.5 million games** (95% interval 5.2 to 18.4 million). For
+as they did on that day, and **one win in 8.5 million games** (95% interval 5.2 to 18.4 million). For
 618,901 games that is a chance of about 7%. The first win came early.
 
-## The winning game
+## The first win
 
 Seed 2010328847, 19,783 inputs, 19,586 turns, 10,715 points. It is in
 [`ai/games/first-win.txt`](../ai/games/first-win.txt) with every key and every thought.
@@ -219,9 +222,9 @@ The keys of the first run were lost while the result was being saved. The game i
 again by the same program with the same seed. 65 other games of that day whose keys had been saved, among
 them all 25 others that took the Amulet, were repeated in the same way: 545,847 inputs, not one different.
 
-## After the win
+## After the first win
 
-The winning game was looked at step by step. 52 of its decisions were repeated a few hundred times each with new dice,
+That game was looked at step by step. 52 of its decisions were repeated a few hundred times each with new dice,
 as they were played and the other way: 9 were right, 40 made no difference, 3 were mistakes. The mistakes had one thing
 in common. The player had asked whether it could win a fight, not what the fight would cost.
 
@@ -251,16 +254,49 @@ On the levels above, the new rules did harm: of 767 heroes who started on level 
 17. So they begin with the first arrival on level 17 and stay for the way home. Up to there `final` plays as it did
 without them.
 
-On 27 December 2026 `final` played 261,014 new games in six hours. 14,860 reached level 17, 2,475 level 20 and 23 level
-26, nine took the Amulet, and none came home. That is too little to be compared with the day before.
+The estimate for `final` was made before it played. It starts from the 618,901 games of 26 December. The 288 heroes with
+good armour on level 17 and the 25 others who had taken the Amulet were played on from there, some 70,000 times in all.
+With the new rules that day would have brought 0.28 wins on average: **one win in 2.2 million games** (95% interval 1.3
+to 5.2 million). The same calculation gives 3.0 million without them (1.5 to 12.4 million), where the method above gave
+8.5 million for `first-win`. All of these numbers hang on a few lucky heroes.
 
-The estimate for `final` starts from the 618,901 games of 26 December. The 288 heroes with good armour on level 17 and
-the 25 others who had taken the Amulet were played on from there, some 70,000 times in all. With the new rules that day
-would have brought 0.28 wins on average: **one win in 2.2 million games** (95% interval 1.3 to 5.2 million). The same
-calculation gives 3.0 million without them (1.5 to 12.4 million), where the method above gave 8.5 million for
-`first-win`. All of these numbers hang on a few lucky heroes.
+## The second win
 
-The nine who took the Amulet on 27 December, and where the way home ended:
+From 27 December 2026 on `final` played new games on three machines. This is the count of 28 December, 00:13 Japan time:
+
+| | Games | Level 17 | Level 26 | Amulet | Came home |
+|---|---:|---:|---:|---:|---:|
+| the PC, about six hours | 261,014 | 14,860 | 23 | 9 | 0 |
+| a cloud machine, until it won | 344,288 | 19,642 | 32 | 12 | **1** |
+| another cloud machine, up to then | 531,900 | 30,440 | 41 | 17 | 0 |
+| together | 1,137,202 | 64,942 | 96 | 38 | **1** |
+
+One win in 1.14 million games fits the estimate of one in 2.2 million, but one win says little. Nor do these games show
+which version is better: 33 heroes in a million took the Amulet, against 42 in a million on 26 December, a difference
+well within chance.
+
+The win is seed 2100344265: 17,061 inputs, 16,799 turns, 8,041 points, out of the dungeon with 87 of 87 hit points.
+There was plate mail again, on level 1 this time. It was +3 to begin with, protection 10, two scrolls on the way brought
+it to 12, and another one on level 5 made it rustproof.
+
+The closest moment came on the way down. On level 25 a jabberwock hit five times in a row and left 3 of 94 hit points.
+The hero walked on, 61 steps with the jabberwock behind him and without a blow, until he was back at 69. Then he turned
+round and killed it. This is the rule from the last section. The game has twelve such walks, 398 steps in all, and nobody
+struck him on any of them. On the way home a griffin left him 19 of 94 on the same level. He dropped a scroll of scare
+monster, fought standing on it, and rested there until he was well.
+
+There was luck in it as well. On level 20 the hero had picked up a potion he did not know, and he never tried it. Only
+the final tally gave its name: extra healing. It was in the pack when he had 3 hit points left.
+
+`first-win` wins this dungeon too. It plays the same 6,156 keys, goes its own way from there on level 17, is down to 5 of
+75 hit points on level 22 and comes home after 13,815 inputs. So this win does not show that the new rule helps. For that
+there is the test in the last section.
+
+This time the keys were saved at once. On the PC the game was played again from the seed alone, and all 17,061 keys were
+the same. `python -m ai play --seed 2100344265` does this again and shows it, every step with its reason. `--no-watch`
+only writes the text file.
+
+The nine who took the Amulet on the PC, and where their way home ended:
 
 | Seed | Level | |
 |---|---:|---|
@@ -273,6 +309,3 @@ The nine who took the Amulet on 27 December, and where the way home ended:
 | 2013932568 | 27 | medusa |
 | 2013935046 | 26 | griffin |
 | 2014916197 | 26 | griffin |
-
-`python -m ai play --seed 2013932568` plays one of them again and shows it, every step with its reason.
-`--no-watch` only writes the text file.

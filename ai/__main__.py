@@ -1,4 +1,4 @@
-"""python -m ai: let the computer play, one game or many, or watch the game it won."""
+"""python -m ai: let the computer play, one game or many, or watch the first game it won."""
 
 from __future__ import annotations
 

@@ -9,12 +9,13 @@
   The presentation is new: 32×32 pixel art, animations, modern key bindings, mouse support, an in-game
   encyclopedia (the "Codex"), and an English / Simplified Chinese interface that can be switched at any time.
 - **A computer player** that plays it on its own and sees only what a person at the screen would see. It decides
-  with explicit rules and calculated odds. On 26 December 2026 it won for the first time, once in 618,901 games:
-  down to level 26, the Amulet of Yendor in hand, and all the way back up. Rogue is famous for being hard to win.
+  with explicit rules and calculated odds. On 26 December 2026 it won for the first time and on the next day for the
+  second: down to level 26, the Amulet of Yendor in hand, and all the way back up. That is two wins in 1.76 million
+  games. Rogue is famous for being hard to win.
 
-![The computer player on level 25 of the game it won](docs/images/ai-thought.png)
+![The computer player on level 25 of the first game it won](docs/images/ai-thought.png)
 
-*Level 25 of the game it won. A griffin and a medusa, 26 of 65 hit points left. The box in the corner says what
+*Level 25 of the first game it won. A griffin and a medusa, 26 of 65 hit points left. The box in the corner says what
 the computer player is thinking.*
 
 [Running it](#running-it-windows) · [The computer player](#the-computer-player) · [How to play](#how-to-play) ·
@@ -34,7 +35,7 @@ Written in Python 3.14 with pygame-ce, and in Rust.
 The easiest way: download `ROGUE-v0.3.0-windows.zip` from the
 [Releases page](https://github.com/John2305/rogue-remake/releases), unzip it, and double-click
 `ROGUE.exe` in the `ROGUE-v0.3.0-windows` folder. No Python needed. **Watch the AI** on the title screen shows
-the game the computer won, or lets it play a new one.
+the first game the computer won, or lets it play a new one.
 
 The steps below are for running from source.
 
@@ -76,13 +77,20 @@ silent.
 
 ### Watch it
 
-The game it won, recorded with every key and every thought (needs no Rust):
+The first game it won, recorded with every key and every thought (needs no Rust):
 
 ```powershell
 .venv\Scripts\python.exe -m ai replay
 ```
 
-A new game, played now and then shown in the pixel version:
+The second game it won. Given only the seed, the computer player plays it again, key for key, and then it is shown
+(this and everything below needs step 4):
+
+```powershell
+.venv\Scripts\python.exe -m ai play --seed 2100344265
+```
+
+A new game:
 
 ```powershell
 .venv\Scripts\python.exe -m ai play
@@ -91,7 +99,7 @@ A new game, played now and then shown in the pixel version:
 Most games end early, so `-m ai play --best-of 20` plays twenty and shows the one that got deepest. During
 playback Space pauses, `+` and `-` change the speed, `L` picks a level, `T` hides the thoughts.
 
-<!-- The winning game on video: https:// -->
+<!-- The two won games on video: https:// -->
 An earlier stage of the computer player on video (Bilibili): https://www.bilibili.com/video/BV1tKy8zdE5B/
 
 ### What it sees
@@ -129,23 +137,28 @@ example by drinking a potion before the blow. Every step is logged with the reas
    120,000 games an hour, enough to measure small differences.
 4. **Then improved by experiment.** Old and new version play from the same position with the same dice, thousands
    of times. Every new rule came with a switch and was kept only if it held up in dungeons it had not been tuned
-   on. In the end there were 428 switches, 138 of them on in the player that won. Most ideas made no difference.
+   on. In the end there were 428 switches, 138 of them on in the player that won first. Most ideas made no difference.
 
 ### Results
 
-On 26 December 2026 it played new games until it won one. On the next day an improved version played for six hours:
+On 26 December 2026 it played new games until it won one. From the next day on an improved version played, first on
+the same PC, then on two cloud machines. It won on 27 December too:
 
 | | Games | Level 17 | Level 26 | Amulet | Came home |
 |---|---:|---:|---:|---:|---:|
 | 26 December, `first-win` | 618,901 | 33,786 | 61 | 26 | **1** |
-| 27 December, `final` | 261,014 | 14,860 | 23 | 9 | 0 |
+| from 27 December, `final` | 1,137,202 | 64,942 | 96 | 38 | **1** |
 
-It is far from winning regularly. The estimate for `first-win` was one win in 8.5 million games. The chance of seeing
-one in 618,901 was about 7%, so this first win came early. For `final` a different calculation gives one in 2.2 million,
-with a wide margin ([how](docs/ai.md#after-the-win)). A quarter of the games end on level 1.
+The second row was counted on 28 December, 00:13 Japan time, while one of the machines was still playing.
 
-The player comes in two versions, chosen with `--recipe`. `first-win` is the one that won, unchanged. `final`, the
-default, has two changes that came from watching that win:
+It is far from winning regularly, and two wins in 1,756,103 games are too few to say how often it wins. The estimates
+were made before the games. `first-win` was expected to win one game in 8.5 million. The chance of a win in 618,901 games
+was about 7%, so that one came early. `final` was expected to win one in 2.2 million, with a wide margin
+([how](docs/ai.md#after-the-first-win)). One win in 1.1 million fits that, but one win proves little. A quarter of the
+games end on level 1.
+
+The player comes in two versions, chosen with `--recipe`. `first-win` is the one that won first, unchanged. `final`, the
+default, is the one that won second. It has two changes that came from watching the first win:
 
 - It no longer searches for hidden doors inside mazes it has already walked completely.
 - From level 17 on, a wounded hero does not stand and fight when the odds are bad. A monster that has to follow him
@@ -190,7 +203,7 @@ every game, and all keys of the games that got to level 17. The keys of a won ga
 checked by playing them again. Ctrl+C stops after the games in hand, and the same command goes on from there. It works
 the same way on Windows, with `.venv\Scripts\python.exe`.
 
-More about the inside, the measurements and the winning game: **[docs/ai.md](docs/ai.md)**.
+More about the inside, the measurements and the two won games: **[docs/ai.md](docs/ai.md)**.
 
 ## How to play
 
@@ -257,7 +270,7 @@ core/        game rules (no pygame)
 frontend/    pygame-ce interface: rendering, animation, input, codex, languages, playback of game logs
   assets/    32×32 sprites and icons, pixel fonts, music folder (empty)
 native/      the rules and the computer player in Rust, as the Python module rogue_native
-ai/          the computer player from Python: play, batch, replay, check; games/ holds the game it won
+ai/          the computer player from Python: play, batch, replay, check; games/ holds the first game it won
 docs/ai.md   how the computer player works and how it was measured
 docs/spec/   rules specification written from the original source
 docs/i18n-glossary.md   English–Chinese names of monsters and items (read by the game)
@@ -270,8 +283,8 @@ LICENSES/    licenses of the original Rogue, the Chinese font, pygame-ce and the
 
 The code was written together with AI coding assistants. The author set the goal and the conditions (win from
 level 1 with only what the screen shows, and leave the rules of the game alone), decided what to build and what to
-leave out, and made the trade-offs. The first change after the win began with the author watching the winning game:
-it kept searching for doors where a maze cannot have any.
+leave out, and made the trade-offs. The first change after the first win began with the author watching that game: it
+kept searching for doors where a maze cannot have any.
 
 ## License and credits
 
