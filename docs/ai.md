@@ -16,6 +16,7 @@ How to run it is in the [README](../README.md#the-computer-player); `python` bel
 9. [After the first win](#after-the-first-win)
 10. [The second win](#the-second-win)
 11. [After the second win](#after-the-second-win)
+12. [The third win](#the-third-win)
 
 ## What it can see
 
@@ -358,4 +359,58 @@ Most of this comes from picking things up. Without that part 12.2% of the second
 
 Estimated in the same way and from the same heroes as in [After the first win](#after-the-first-win), and with 1.2 times
 as many of them getting to level 17, `final` should win **one game in 1.1 million** (95% interval 0.7 to 2.0 million),
-against 2.2 million for `second-win`. It has not been left to play until it wins.
+against 2.2 million for `second-win`.
+
+## The third win
+
+On 1 January 2027 at 19:32 Japan time `final` began to play new games on the PC. It stopped by itself when it had won, at
+03:03 in the night:
+
+| | Games | Level 17 | Level 26 | Amulet | Came home |
+|---|---:|---:|---:|---:|---:|
+| `final` | 384,749 | 26,241 | 88 | 36 | **1** |
+| `second-win`, its own numbers scaled to as many games | 384,749 | 21,972 | 32 | 13 | 0.3 |
+
+These games do show which version is better. Level 26 was reached 2.7 times as often and the Amulet taken 2.8 times as
+often, far beyond chance. About the wins one win says little, as before.
+
+The win is seed 2027284696: 16,642 inputs, 16,383 turns, 6,770 points, out of the dungeon with 88 of 88 hit points. The
+first two winners wore plate mail. This one never found anything better than the ring mail everybody starts with. Four
+scrolls brought it from protection 4 to 8, and from level 17 on the monsters hit him with 157 of 188 blows.
+
+On level 18 he picked up a wand he did not know. At the foot of the next stairs stood a black unicorn that he could
+neither beat nor escape. He tried the wand on it, and it slowed down. The wand held seven charges, and seven monsters
+died of it: the unicorn, two jabberwocks, a griffin, and three dragons on level 22, the first of them right beside the
+spot where a trap door had dropped him. With the unicorn he had no room to step back. None of the other six touched him
+again once it was slow. On level 17 he had been of experience level 8, on level 23 he was of level 13.
+
+How much the rule matters can be measured. From the step on which he picked up the wand he was played on with new dice,
+1,500 times each: he came home 16 times, without the rule 5 times, and as `second-win` 4 times.
+
+Twice it was close. On level 25, with the wand empty, another dragon took him from 84 to 16 hit points in four blows. He
+zapped a second unknown wand at it. It was polymorph, and the dragon became a Venus flytrap. On the way home two trap
+doors dropped him from level 21 back to level 23, and there a black unicorn left him 4 of 88. He struck once more, and it
+fell.
+
+And there was luck. Nothing about him stood out when he came to level 17. Played on from there with new dice 4,200 times,
+he came home 8 times.
+
+### The hero who stood still
+
+Another hero of the same run should have won before him. Seed 2023539302 came back to level 3 with the Amulet and all of
+his 85 hit points. A nymph had stolen his bow on level 18, so he took up another one, which he did not know, to shoot a
+hobgoblin. It was cursed. From then on he tried to change back to his mace in every single turn, was told "You can't. It
+appears to be cursed", and stood there for 42,000 turns, until the limit of 60,000 turns ended the game. With the Amulet
+one never gets hungry, and nothing on level 3 could hurt him.
+
+The rule that chooses between two blades had always looked at the curse. The rules for the bow had not. On the upper
+levels the same thing happened the other way round, to heroes with a cursed sword who wanted to shoot an ice monster in
+its sleep. It happened in about one game in 860 and mostly cost a hundred turns or so. `final` now leaves a weapon that is
+known to be cursed in the hand and fights with it.
+
+Played again from the seed, the hero does the same for 17,785 inputs. Then he walks on, shoots a hobgoblin and a bat with
+the cursed bow, and comes home after 17,972 inputs, with 85 of 85 hit points and 9,002 points. With sixty new dice from
+his arrival on level 3 he comes home sixty times, and once without the change. It does not count as a fourth win, because
+his dungeon had been played before. The game of the third win is still the same, key for key.
+
+`python -m ai play --seed 2027284696` and `python -m ai play --seed 2023539302` play the two games again and show them.

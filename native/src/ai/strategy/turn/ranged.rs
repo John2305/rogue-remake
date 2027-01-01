@@ -186,6 +186,9 @@ impl Strategy {
             return None;
         }
         let ((bow, arr), sf, mf) = self.ice_fighters(w)?;
+        if !Self::bow_in_hand(w) && Self::hand_stuck(w) {
+            return None;
+        }
         let here = idx(w.me.pos);
         let radius = self.params.ice_quiet;
         if w.monsters.iter().any(|m| {
@@ -333,5 +336,88 @@ impl Strategy {
             false,
             "hunt",
         ))
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::ai::model::Est;
+    use std::rc::Rc;
+
+    /// An ice monster asleep at the far end of a hall, a sword in the hand, bow and arrows in the
+    /// pack.
+    fn hall(handy: bool, cursed: Option<bool>) -> World {
+        let mut w = World {
+            depth: 3,
+            max_depth: 3,
+            turn: 400,
+            handy,
+            ..Default::default()
+        };
+        w.me.pos = (10, 12);
+        (w.me.hp, w.me.max_hp, w.me.lvl) = (30, 30, 3);
+        (w.me.strength, w.me.max_str) = (16, 16);
+        w.me.w_dmg = "4x4".into();
+        let m = Rc::make_mut(&mut w.map);
+        for x in 10..=24 {
+            let i = idx((10, x));
+            m.stepok[i] = 1;
+            m.walk[i] = 1;
+            m.known[i] = 1;
+            m.ground[i] = '.';
+            m.pch[i] = '.';
+        }
+        w.monsters.push(Mon {
+            ident: 7,
+            letter: 'I',
+            kind: Some('I'),
+            pos: (10, 22),
+            visible: true,
+            awake: Some(false),
+            hp: Est {
+                lo: 4.,
+                hi: 4.,
+                mean: 4.,
+            },
+            lvl: 1,
+            ac: 9,
+            dmg: "0x0".into(),
+            ..Mon::default()
+        });
+        let arm = |letter, which, count, hurl: &str, dmg: &str| PackItem {
+            letter,
+            cls: ')',
+            count,
+            which: Some(which),
+            hurl: Some(hurl.into()),
+            dmg: Some(dmg.into()),
+            hplus: Some(0),
+            dplus: Some(0),
+            ..PackItem::default()
+        };
+        let sword = PackItem {
+            in_use: "weapon".into(),
+            cursed,
+            ..arm('r', 5, 1, "1x2", "4x4")
+        };
+        w.me.weapon = Some(sword.clone());
+        let bow = arm('d', k::BOW, 1, "1x1", "1x1");
+        w.pack = vec![sword, bow, arm('e', k::ARROW, 25, "2x3", "1x1")];
+        w
+    }
+    fn hunts(w: &World) -> bool {
+        let tree = Tree::new(w.map.nav(), idx(w.me.pos), &[], &[], false);
+        Strategy::new()
+            .sniper_hunt(w, &tree, &HashSet::new())
+            .is_some()
+    }
+
+    #[test]
+    fn a_cursed_sword_is_not_changed_for_the_bow() {
+        assert!(hunts(&hall(true, None)));
+        assert!(!hunts(&hall(true, Some(true))));
+        // The two winners are left as they were.
+        assert!(hunts(&hall(false, Some(true))));
     }
 }

@@ -164,7 +164,8 @@ pub struct World {
     pub item_odds: Vec<(char, Vec<(i32, f64)>)>,
     /// `Final` only: gets more out of what lies about and what is in the pack: better armour and
     /// weapons at once (`items/equip.rs`), things next to him first (`turn/peacetime.rs`), a slow
-    /// wand (`kit/dance.rs`), and no unknown potions on the way home.
+    /// wand (`kit/dance.rs`), no unknown potions on the way home, and no pulling at a cursed weapon
+    /// (`turn/combat.rs`).
     pub handy: bool,
     /// Not in `FirstWin`: the rules around walking on to heal (`strategy/turn/heal.rs`) are in force.
     /// They start with the first arrival on level 17 and stay for the way home. On the levels

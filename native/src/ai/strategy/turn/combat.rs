@@ -180,7 +180,15 @@ impl Strategy {
         };
         self.items_fighter(w, f)
     }
+    /// What is known to be cursed stays in the hand: asking for something else only costs the turn.
+    pub(super) fn hand_stuck(w: &World) -> bool {
+        w.handy && w.me.weapon.as_ref().is_some_and(|i| i.cursed == Some(true))
+    }
+    /// The weapon to take up for a fight hand to hand. None: fight with what is in the hand.
     pub fn melee_weapon<'w>(&self, w: &'w World) -> Option<&'w PackItem> {
+        if Self::hand_stuck(w) {
+            return None;
+        }
         if let Some(b) = self.items_melee_weapon(w) {
             return Some(b);
         }
@@ -211,5 +219,53 @@ impl Strategy {
             DuelOptions::default(),
         )
         .p_win
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn arm(letter: char, which: i32, dmg: &str) -> PackItem {
+        PackItem {
+            letter,
+            cls: ')',
+            count: 1,
+            which: Some(which),
+            dmg: Some(dmg.into()),
+            ..PackItem::default()
+        }
+    }
+    /// A bow in the hand, a mace and arrows in the pack.
+    fn archer(handy: bool, cursed: Option<bool>) -> World {
+        let mut w = World {
+            depth: 3,
+            handy,
+            ..Default::default()
+        };
+        let bow = PackItem {
+            in_use: "weapon".into(),
+            cursed,
+            ..arm('t', k::BOW, "1x1")
+        };
+        w.me.weapon = Some(bow.clone());
+        let arrows = PackItem {
+            count: 30,
+            ..arm('e', k::ARROW, "1x1")
+        };
+        w.pack = vec![arm('c', 0, "2x4"), bow, arrows];
+        w
+    }
+
+    #[test]
+    fn a_cursed_bow_is_not_put_away_again_and_again() {
+        let s = Strategy::new();
+        let to = |w: &World| s.melee_weapon(w).map(|i| i.letter);
+        assert_eq!(to(&archer(true, Some(true))), None);
+        // Not known to be cursed yet, or freed by a scroll: he changes as before.
+        assert_eq!(to(&archer(true, None)), Some('c'));
+        assert_eq!(to(&archer(true, Some(false))), Some('c'));
+        // The two winners are left as they were.
+        assert_eq!(to(&archer(false, Some(true))), Some('c'));
     }
 }

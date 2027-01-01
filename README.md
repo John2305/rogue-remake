@@ -9,9 +9,9 @@
   The presentation is new: 32×32 pixel art, animations, modern key bindings, mouse support, an in-game
   encyclopedia (the "Codex"), and an English / Simplified Chinese interface that can be switched at any time.
 - **A computer player** that plays it on its own and sees only what a person at the screen would see. It decides
-  with explicit rules and calculated odds. On 26 December 2026 it won for the first time and on the next day for the
-  second: down to level 26, the Amulet of Yendor in hand, and all the way back up. That is two wins in 1.76 million
-  games. Rogue is famous for being hard to win.
+  with explicit rules and calculated odds. It has won three times, on 26 and 27 December 2026 and on 2 January 2027:
+  down to level 26, the Amulet of Yendor in hand, and all the way back up. That is three wins in 2.14 million games.
+  Rogue is famous for being hard to win.
 
 ![The computer player on level 25 of the first game it won](docs/images/ai-thought.png)
 
@@ -32,9 +32,9 @@ Written in Python 3.14 with pygame-ce, and in Rust.
 
 ## Running it (Windows)
 
-The easiest way: download `ROGUE-v0.4.0-windows.zip` from the
+The easiest way: download `ROGUE-v0.4.1-windows.zip` from the
 [Releases page](https://github.com/John2305/rogue-remake/releases), unzip it, and double-click
-`ROGUE.exe` in the `ROGUE-v0.4.0-windows` folder. No Python needed. **Watch the AI** on the title screen shows
+`ROGUE.exe` in the `ROGUE-v0.4.1-windows` folder. No Python needed. **Watch the AI** on the title screen shows
 the first game the computer won, or lets it play a new one.
 
 The steps below are for running from source.
@@ -90,6 +90,14 @@ The second game it won. Given only the seed, the version of that day plays it ag
 .venv\Scripts\python.exe -m ai play --recipe second-win --seed 2100344265
 ```
 
+The third game it won, with three dragons killed by one wand, and a game in which a cursed bow kept a hero on level 3
+with the Amulet in his pack until that fault was repaired ([both stories](docs/ai.md#the-third-win)):
+
+```powershell
+.venv\Scripts\python.exe -m ai play --seed 2027284696
+.venv\Scripts\python.exe -m ai play --seed 2023539302
+```
+
 A new game:
 
 ```powershell
@@ -99,7 +107,7 @@ A new game:
 Most games end early, so `-m ai play --best-of 20` plays twenty and shows the one that got deepest. During
 playback Space pauses, `+` and `-` change the speed, `L` picks a level, `T` hides the thoughts.
 
-<!-- The two won games on video: https:// -->
+<!-- The won games on video: https:// -->
 An earlier stage of the computer player on video (Bilibili): https://www.bilibili.com/video/BV1tKy8zdE5B/
 
 ### What it sees
@@ -142,20 +150,22 @@ example by drinking a potion before the blow. Every step is logged with the reas
 ### Results
 
 On 26 December 2026 it played new games until it won one. From the next day on an improved version played, first on
-the same PC, then on two cloud machines. It won on 27 December too:
+the same PC, then on two cloud machines. It won on 27 December too. On 1 January 2027 the newest version began, on the
+PC again, and won in the night after seven and a half hours:
 
 | | Games | Level 17 | Level 26 | Amulet | Came home |
 |---|---:|---:|---:|---:|---:|
 | 26 December, `first-win` | 618,901 | 33,786 | 61 | 26 | **1** |
 | from 27 December, `second-win` | 1,137,202 | 64,942 | 96 | 38 | **1** |
+| 1 and 2 January, `final` | 384,749 | 26,241 | 88 | 36 | **1** |
 
 The second row was counted on 28 December, 00:13 Japan time, while one of the machines was still playing.
 
-It is far from winning regularly, and two wins in 1,756,103 games are too few to say how often it wins. The estimates
-were made before the games. `first-win` was expected to win one game in 8.5 million. The chance of a win in 618,901 games
-was about 7%, so that one came early. `second-win` was expected to win one in 2.2 million, with a wide margin
-([how](docs/ai.md#after-the-first-win)). One win in 1.1 million fits that, but one win proves little. A quarter of the
-games end on level 1.
+It is far from winning regularly, and one win for each version is too few to say how often it wins. The estimates were
+made before the games: one win in 8.5 million games for `first-win`, in 2.2 million for `second-win` and in 1.1 million
+for `final`, all with wide margins ([how](docs/ai.md#after-the-first-win)). The first win came early, with a chance of
+about 7%. So did the third, with about 30%. What the numbers do show is how many get far: in as many games as `final`
+played, `second-win` would have brought 32 heroes to level 26 instead of 88. A quarter of the games end on level 1.
 
 The player comes in three versions, chosen with `--recipe`. `first-win` is the one that won first, unchanged.
 `second-win`, the one that won second, has two changes that came from watching the first win:
@@ -174,9 +184,12 @@ won, had carried:
 - On the upper levels he puts on better armour and takes better weapons at once, even if they make no difference there yet.
 - With the Amulet in the pack he tries no more unknown potions.
 
+The last change came out of its own games. A weapon that is known to be cursed stays in the hand. Before, he tried to
+change it in every turn.
+
 Of 10,000 new games played by both, `final` got to level 17 in 6.5% and `second-win` in 5.4%. Of 1,533 heroes in heavy
 armour who were played on from level 17, 15.4% came home instead of 11.4%. The estimate for `final` is one win in
-1.1 million games ([how](docs/ai.md#after-the-second-win)). It has not been left to play until it wins.
+1.1 million games ([how](docs/ai.md#after-the-second-win)).
 
 This command plays one long game with each version and compares it with what the finished players did, key by key:
 

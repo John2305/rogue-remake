@@ -10,8 +10,8 @@ and what the game said, in Chinese and English. Seed and keys alone are enough t
 - Watch it: `python -m ai replay`, or **Watch the AI** on the title screen.
 - Play it again with the computer player itself: `python -m ai play --recipe first-win --seed 2010328847`.
 
-The second win has no file here. The seed is enough: `python -m ai play --seed 2100344265` plays it again and writes the
-same kind of log.
+The other two wins have no file here. The seed is enough: `python -m ai play --recipe second-win --seed 2100344265` and
+`python -m ai play --seed 2027284696` play them again and write the same kind of log.
 
 The keys of the first run were lost while the result was being saved, so this log comes from playing the game
 again: the same program, the same seed. That this gives the same game was tested on 65 other games of that day
