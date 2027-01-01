@@ -29,7 +29,7 @@
 ## 怎么运行（Windows）
 
 最省事的办法：到 [Releases 页面](https://github.com/John2305/rogue-remake/releases)下载
-`ROGUE-v0.3.0-windows.zip`，解压后双击 `ROGUE-v0.3.0-windows` 文件夹里的 `ROGUE.exe`，不需要安装 Python。
+`ROGUE-v0.4.0-windows.zip`，解压后双击 `ROGUE-v0.4.0-windows` 文件夹里的 `ROGUE.exe`，不需要安装 Python。
 标题画面的「**看 AI 打**」可以看电脑第一次通关的那一局，也可以让它新开一局。
 
 下面是从源码运行的步骤。

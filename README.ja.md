@@ -35,7 +35,7 @@
 ## 動かし方（Windows）
 
 いちばん手軽なのは、[Releases ページ](https://github.com/John2305/rogue-remake/releases)から
-`ROGUE-v0.3.0-windows.zip` をダウンロードして展開し、`ROGUE-v0.3.0-windows` フォルダにある `ROGUE.exe` を
+`ROGUE-v0.4.0-windows.zip` をダウンロードして展開し、`ROGUE-v0.4.0-windows` フォルダにある `ROGUE.exe` を
 ダブルクリックする方法です。Python は必要ありません。タイトル画面の **Watch the AI** から、自動プレイヤーが
 初めてクリアしたゲームを再生したり、新しいゲームをプレイさせたりできます。
 

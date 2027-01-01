@@ -32,9 +32,9 @@ Written in Python 3.14 with pygame-ce, and in Rust.
 
 ## Running it (Windows)
 
-The easiest way: download `ROGUE-v0.3.0-windows.zip` from the
+The easiest way: download `ROGUE-v0.4.0-windows.zip` from the
 [Releases page](https://github.com/John2305/rogue-remake/releases), unzip it, and double-click
-`ROGUE.exe` in the `ROGUE-v0.3.0-windows` folder. No Python needed. **Watch the AI** on the title screen shows
+`ROGUE.exe` in the `ROGUE-v0.4.0-windows` folder. No Python needed. **Watch the AI** on the title screen shows
 the first game the computer won, or lets it play a new one.
 
 The steps below are for running from source.
