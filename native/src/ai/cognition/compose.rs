@@ -29,7 +29,7 @@ pub struct Cognition {
 impl Cognition {
     pub fn new(recipe: Recipe) -> Self {
         let mut map = ScreenMap::default();
-        map.skip_walked_mazes = recipe == Recipe::Final;
+        map.skip_walked_mazes = recipe != Recipe::FirstWin;
         Self {
             recipe,
             map,
@@ -85,7 +85,8 @@ impl Cognition {
         self.max_depth = self.max_depth.max(w.depth);
         self.kills += w.events.iter().filter(|id| *id == "defeated").count() as i32;
         w.max_depth = self.max_depth;
-        w.walks_to_heal = self.recipe == Recipe::Final && w.max_depth >= 17;
+        w.walks_to_heal = self.recipe != Recipe::FirstWin && w.max_depth >= 17;
+        w.handy = self.recipe == Recipe::Final;
         w.level_turns = w.turn - self.level_start;
         w.kills = self.kills;
         self.map.update(v, &raw.acc, &mut w);
@@ -144,9 +145,10 @@ mod tests {
     use crate::ai::senses::Acc;
 
     #[test]
-    fn the_final_player_walks_to_heal_from_level_17_on_and_all_the_way_home() {
+    fn the_newer_players_walk_to_heal_from_level_17_on_and_all_the_way_home() {
         for (recipe, expected) in [
             (Recipe::Final, [false, true, true]),
+            (Recipe::SecondWin, [false, true, true]),
             (Recipe::FirstWin, [false; 3]),
         ] {
             let mut mind = Cognition::new(recipe);

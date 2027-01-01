@@ -12,6 +12,7 @@ use crate::ai::{
 use std::collections::{BTreeMap, BTreeSet, HashSet};
 mod calibrate;
 mod crossing;
+mod dance;
 mod early;
 mod fight;
 mod footwork;
@@ -118,6 +119,7 @@ pub struct State {
     stage: i32,
     last_ok: bool,
     pub cross_from: Option<Goal>,
+    dance: dance::State,
 }
 impl Default for State {
     fn default() -> Self {
@@ -130,6 +132,7 @@ impl Default for State {
             stage: 2,
             last_ok: false,
             cross_from: None,
+            dance: Default::default(),
         }
     }
 }
@@ -138,6 +141,7 @@ impl Strategy {
         self.kit.depth = Some(w.depth);
         self.kit.clock = None;
         self.kit.polyd.clear();
+        self.kit.dance.new_level();
     }
     pub fn kit_wearing_stealth(&self, w: &World) -> bool {
         w.me.rings.iter().any(|i| i.which == Some(12))

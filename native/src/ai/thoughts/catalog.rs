@@ -329,6 +329,22 @@ pub(super) fn templates(id: &str) -> Option<(&'static str, &'static str)> {
             "打不过{m}又跑不掉：用魔杖把它传送到别处",
             "Can't beat or outrun the {m}. My wand sends it somewhere else",
         ),
+        "zap.slow_dance" => (
+            "{m}贴上来了：先用魔杖让它变慢，再打一下退一步",
+            "The {m} is on me. Slowing it first, then one blow, one step back",
+        ),
+        "hitrun.saw_slow" => (
+            "{m}隔一回合才动一下：刚才那根是减速魔杖。退开一格",
+            "The {m} moves only every other turn. That wand slows monsters. Stepping back",
+        ),
+        "hitrun.wait" => (
+            "{m}变慢了，等它自己走过来",
+            "The {m} is slow. Letting it come to me",
+        ),
+        "hitrun.leave" => (
+            "{m}变慢了，追不上我：直接去楼梯",
+            "The {m} is too slow to follow. Walking to the stairs",
+        ),
         "zap.slow" => (
             "打不过{m}又跑不掉：用魔杖让它变慢，隔一回合才动一次",
             "Can't beat or outrun the {m}. My wand slows it down",

@@ -32,7 +32,7 @@ impl Strategy {
             let cell = idx(it.pos);
             let wanted_here = wanted.contains_key(&cell);
             let throwing = it.cls == ')' && matches!(it.which, Some(7 | 4 | 8 | 6));
-            let want = if it.cls == k::FOOD && !full {
+            let want = if it.cls == k::FOOD && (!full || self.room_for_food(w)) {
                 true
             } else if it.cls == k::GOLD && !only_food {
                 true
@@ -124,6 +124,13 @@ impl Strategy {
             offer!(self.items_make_room(w));
             self.items_fetch_thought(item, path.len())
         } else {
+            if full && item.cls == k::FOOD {
+                offer!(self.items_make_room(w));
+                // Something lies here already. Drop it a step further on, if there is one.
+                if path.len() < 2 {
+                    return None;
+                }
+            }
             let tid = match item.cls {
                 k::FOOD => "get.food",
                 k::GOLD => "get.gold",

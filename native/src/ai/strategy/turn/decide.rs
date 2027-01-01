@@ -342,6 +342,10 @@ impl Strategy {
         self.no_touch.clear();
         self.hidden_foes.clear();
         let mut filtered = Cow::Borrowed(original);
+        if original.handy {
+            self.watch_rhythm(original);
+            self.recall_slow(&mut filtered);
+        }
         if !original.monsters.is_empty() {
             let dist = nav::dist_map(original.map.nav(), idx(original.me.pos), &[], &[], true);
             if original.monsters.iter().any(|m| !dist.contains(idx(m.pos))) {
@@ -365,6 +369,15 @@ impl Strategy {
         }
         let w: &World = &filtered;
         self.unseen_note(w);
+        if w.handy {
+            if self.depth != Some(w.depth) {
+                self.new_level(w);
+            }
+            if let Some(d) = self.slow_dance(w) {
+                self.act_turn = Some(w.turn);
+                return d;
+            }
+        }
         let mut d = self.select(w, advice);
         if d.rule == "fallback"
             && w.amulet
@@ -390,6 +403,11 @@ impl Strategy {
             d = m
         }
         if let Some(hit) = self.swing_probe(w, &d) {
+            d = hit;
+        }
+        if w.handy
+            && let Some(hit) = self.blow_not_rezap(w, &d)
+        {
             d = hit;
         }
         if let Some(q) = self.before_blow(w, &d) {
@@ -420,6 +438,9 @@ impl Strategy {
             self.slow_at.insert(id, w.turn);
         }
         self.note_beat(w, &d.intent);
+        if w.handy {
+            self.note_probe(original, &d);
+        }
         self.act_turn = Some(w.turn);
         self.gazed.extend(
             w.monsters
@@ -549,7 +570,7 @@ impl Strategy {
         if w.amulet {
             choose!(self.return_ring_budget(w));
         }
-        if w.amulet {
+        if w.amulet && !w.handy {
             choose!(self.return_sample(w));
         }
         choose!(self.items_standing(w, &tree));

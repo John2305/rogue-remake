@@ -107,7 +107,7 @@ const BAD: [i32; 4] = [k::P_CONFUSE, k::P_LSD, k::P_POISON, k::P_BLIND];
 pub(super) fn use_info(kind: &str, key: &str, tid: &str, p0: f64, p1: f64, stairs: bool) -> Value {
     fields!("item_use"=>kind,"key"=>key,"trial_use"=>Value::Array(vec![tid.into(),p0.into(),p1.into(),stairs.into()]))
 }
-fn appearance(i: &PackItem) -> &str {
+pub(super) fn appearance(i: &PackItem) -> &str {
     if let Some(rec) = &i.name_rec {
         for key in ["look", "title"] {
             if let Some((_, v)) = rec.args.iter().find(|(k, _)| *k == key) {

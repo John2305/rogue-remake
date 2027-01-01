@@ -43,6 +43,9 @@ class SameGamesTest(unittest.TestCase):
     def test_first_win(self):
         self.same_game("first-win")
 
+    def test_second_win(self):
+        self.same_game("second-win")
+
     def test_final(self):
         self.same_game("final")
 

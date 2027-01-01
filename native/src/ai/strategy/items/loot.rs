@@ -199,6 +199,13 @@ impl Strategy {
         }
         out
     }
+    /// Fewer than two meals left, and room for one more or something useless to drop for it.
+    pub fn room_for_food(&mut self, w: &World) -> bool {
+        w.handy
+            && !w.amulet
+            && w.food_items().map(|i| i.count).sum::<i32>() < 2
+            && (w.pack_count < k::MAXPACK || self.items_junk(w).is_some())
+    }
     pub fn items_make_room(&mut self, w: &World) -> Option<Decision> {
         if w.pack_count < k::MAXPACK {
             return None;

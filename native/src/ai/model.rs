@@ -162,7 +162,11 @@ pub struct World {
     pub room_dark: Vec<bool>,
     pub rooms_slot: Vec<i32>,
     pub item_odds: Vec<(char, Vec<(i32, f64)>)>,
-    /// `Final` only: the rules around walking on to heal (`strategy/turn/heal.rs`) are in force.
+    /// `Final` only: gets more out of what lies about and what is in the pack: better armour and
+    /// weapons at once (`items/equip.rs`), things next to him first (`turn/peacetime.rs`), a slow
+    /// wand (`kit/dance.rs`), and no unknown potions on the way home.
+    pub handy: bool,
+    /// Not in `FirstWin`: the rules around walking on to heal (`strategy/turn/heal.rs`) are in force.
     /// They start with the first arrival on level 17 and stay for the way home. On the levels
     /// above, fewer heroes got through with them than without.
     pub walks_to_heal: bool,

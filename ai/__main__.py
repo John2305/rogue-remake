@@ -16,7 +16,8 @@ from . import batch, run
 CHECK_SEED = 2010328847
 EXPECTED = {
     "first-win": (19783, "31486885575e1fdd", "won", 26),
-    "final": (12996, "5a660bf8e477c551", "killed", 25),
+    "second-win": (12996, "5a660bf8e477c551", "killed", 25),
+    "final": (12535, "66dc70b61b27e198", "killed", 25),
 }
 
 
@@ -67,7 +68,7 @@ def check(a) -> int:
         got = (len(chunks), keys_hash(chunks)[:16], g.result.get("reason"), g.result.get("level"))
         same = got == want
         ok = ok and same
-        print("%-9s %s  %d inputs, sha256 %s..., %s (%.1f s)" % (
+        print("%-10s %s  %d inputs, sha256 %s..., %s (%.1f s)" % (
             recipe, "ok " if same else "NOT THE SAME", got[0], got[1], describe(g.result, g.turn),
             time.perf_counter() - start))
     print("This build plays exactly like the finished players." if ok else "This build plays differently.")
@@ -79,7 +80,7 @@ def main(argv=None) -> int:
     sub = ap.add_subparsers(dest="command", required=True)
     p = sub.add_parser("play", help="play a new game, then show it in the pixel version")
     p.add_argument("--recipe", choices=run.RECIPES, default="final",
-                   help="final: the finished player (default); first-win: the one that won for the first time")
+                   help="final: the newest player (default); first-win, second-win: the ones that won")
     p.add_argument("--seed", type=int, help="the number that decides the dungeon (default: a random one)")
     p.add_argument("--best-of", type=int, default=1, metavar="N", help="play N games and show the one that got deepest")
     p.add_argument("--no-watch", action="store_true", help="only write the log")

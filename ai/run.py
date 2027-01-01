@@ -15,7 +15,7 @@ from core import CORE_VERSION, GameOptions, Recording
 from frontend.gamelog import GameLogStore
 from frontend.paths import repo_file, user_dir
 
-RECIPES = ("final", "first-win")
+RECIPES = ("final", "second-win", "first-win")
 FIRST_WIN_LOG = repo_file("ai", "games", "first-win.txt")
 HOW_TO_BUILD = ("The computer player is not built yet. Install Rust, open a new terminal, then run:\n"
                 "  %s -m pip install ./native" % sys.executable)

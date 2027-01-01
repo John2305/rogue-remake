@@ -83,11 +83,11 @@ The first game it won, recorded with every key and every thought (needs no Rust)
 .venv\Scripts\python.exe -m ai replay
 ```
 
-The second game it won. Given only the seed, the computer player plays it again, key for key, and then it is shown
+The second game it won. Given only the seed, the version of that day plays it again, key for key, and then it is shown
 (this and everything below needs step 4):
 
 ```powershell
-.venv\Scripts\python.exe -m ai play --seed 2100344265
+.venv\Scripts\python.exe -m ai play --recipe second-win --seed 2100344265
 ```
 
 A new game:
@@ -147,25 +147,36 @@ the same PC, then on two cloud machines. It won on 27 December too:
 | | Games | Level 17 | Level 26 | Amulet | Came home |
 |---|---:|---:|---:|---:|---:|
 | 26 December, `first-win` | 618,901 | 33,786 | 61 | 26 | **1** |
-| from 27 December, `final` | 1,137,202 | 64,942 | 96 | 38 | **1** |
+| from 27 December, `second-win` | 1,137,202 | 64,942 | 96 | 38 | **1** |
 
 The second row was counted on 28 December, 00:13 Japan time, while one of the machines was still playing.
 
 It is far from winning regularly, and two wins in 1,756,103 games are too few to say how often it wins. The estimates
 were made before the games. `first-win` was expected to win one game in 8.5 million. The chance of a win in 618,901 games
-was about 7%, so that one came early. `final` was expected to win one in 2.2 million, with a wide margin
+was about 7%, so that one came early. `second-win` was expected to win one in 2.2 million, with a wide margin
 ([how](docs/ai.md#after-the-first-win)). One win in 1.1 million fits that, but one win proves little. A quarter of the
 games end on level 1.
 
-The player comes in two versions, chosen with `--recipe`. `first-win` is the one that won first, unchanged. `final`, the
-default, is the one that won second. It has two changes that came from watching the first win:
+The player comes in three versions, chosen with `--recipe`. `first-win` is the one that won first, unchanged.
+`second-win`, the one that won second, has two changes that came from watching the first win:
 
 - It no longer searches for hidden doors inside mazes it has already walked completely.
 - From level 17 on, a wounded hero does not stand and fight when the odds are bad. A monster that has to follow him
   cannot strike, so he walks on over known ground and heals on the way. In a test 1,571 heroes in heavy armour were
   played on from level 17: 10.9% came home with this rule, 6.9% without it.
 
-The package on the Releases page is still v0.3.0. Its `final` has only the first of the two changes.
+`final`, the default, is the newest. It came out of going through everything the two winners, and 34 heroes who nearly
+won, had carried:
+
+- A wand of slow monster now wins fights. A slowed monster acts only every other turn. The hero strikes in the turn it
+  sits out and steps out of its reach in the other.
+- From level 13 on he first picks up what lies a few steps away, food above all, and then goes on looking for the stairs.
+- On the upper levels he puts on better armour and takes better weapons at once, even if they make no difference there yet.
+- With the Amulet in the pack he tries no more unknown potions.
+
+Of 10,000 new games played by both, `final` got to level 17 in 6.5% and `second-win` in 5.4%. Of 1,533 heroes in heavy
+armour who were played on from level 17, 15.4% came home instead of 11.4%. The estimate for `final` is one win in
+1.1 million games ([how](docs/ai.md#after-the-second-win)). It has not been left to play until it wins.
 
 This command plays one long game with each version and compares it with what the finished players did, key by key:
 
@@ -186,7 +197,7 @@ python3.14 -m venv .venv
 .venv/bin/python -m ai check
 ```
 
-`check` must say `ok` twice. One game, written to a text file with the reason for every step:
+`check` must say `ok` three times. One game, written to a text file with the reason for every step:
 
 ```sh
 .venv/bin/python -m ai play --no-watch --seed 2013932568

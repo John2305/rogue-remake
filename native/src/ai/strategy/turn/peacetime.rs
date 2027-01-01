@@ -134,6 +134,16 @@ impl Strategy {
         }
         let near = self.params.explore_near;
         if w.stairs.is_none() && w.depth >= self.params.stair_first_depth && !starving {
+            if w.handy
+                && budget
+                && stage == 0
+                && adj.is_empty()
+                && !w.amulet
+                && (13..k::AMULETLEVEL).contains(&w.depth)
+                && ![me.levit, me.halluc, me.held].contains(&Some(true))
+            {
+                choose!(self.pick_up_near(w, tree, bl, blocked));
+            }
             choose!(self.find_stairs(w, tree, bl, blocked, stage, fzone));
         }
         let mut got = if (clock || (me.levit == Some(true))) && stage < 2 && !starving {
@@ -171,6 +181,75 @@ impl Strategy {
         }
         choose!(self.explore_more(w, tree, bl, blocked, stage, budget, starving, fzone, near));
         self.descend(w, tree, stage, bl, starving, budget, blocked, fzone)
+    }
+    /// What lies a step or two away is taken before the search for the stairs goes on. Later the
+    /// hero would have to come back for it, or never does.
+    fn pick_up_near(
+        &mut self,
+        w: &World,
+        tree: &Tree,
+        bl: &HashSet<Goal>,
+        blocked: &HashSet<usize>,
+    ) -> Option<Decision> {
+        let food = self.room_for_food(w);
+        let near = |it: &FloorItem| {
+            let cell = idx(it.pos);
+            match it.cls {
+                '/' | '?' | '!' => matches!(tree.dist_to(cell), Some(1..=2)),
+                k::FOOD => {
+                    food && !w.map.dropped.contains_key(&cell)
+                        && matches!(tree.dist.get(cell), Some(1..=3))
+                }
+                _ => false,
+            }
+        };
+        if !w.items.iter().any(near)
+            || w.monsters.iter().any(|m| {
+                m.awake != Some(false) && nav::chebyshev(m.pos, w.me.pos) <= self.params.safe_radius
+            })
+        {
+            return None;
+        }
+        let (halo, room) = self.sleeper_zones(w);
+        let mut choices: Vec<(i32, &FloorItem)> = self
+            .items_wants(w, tree)
+            .into_values()
+            .filter(|(_, it)| near(it))
+            .collect();
+        if food {
+            let meals = w.items.iter().filter(|it| it.cls == k::FOOD && near(it));
+            choices.extend(meals.map(|it| (30, it)));
+        }
+        choices.sort_by_key(|(v, it)| (tree.dist_to(idx(it.pos)), -*v, it.pos));
+        for (_, it) in choices {
+            let cell = idx(it.pos);
+            let goal = Goal::at("item", it.pos);
+            if bl.contains(&goal) || self.route_blocked(w, tree, cell) {
+                continue;
+            }
+            let Some(path) = tree.path_to(cell) else {
+                continue;
+            };
+            if path.iter().any(|c| {
+                blocked.contains(c)
+                    || halo.contains(c)
+                    || room.contains(c)
+                    || w.mon_at(pos(*c)).is_some()
+                    || w.map.trap.contains_key(c)
+            }) {
+                continue;
+            }
+            if w.pack_count >= k::MAXPACK {
+                return self.items_make_room(w);
+            }
+            let th = if it.cls == k::FOOD {
+                Thought::new("get.food").with("n", path.len())
+            } else {
+                self.items_fetch_thought(it, path.len())
+            };
+            return Some(self.step(w, &path, th, Some(goal), false, "fetch"));
+        }
+        None
     }
     fn find_stairs(
         &mut self,

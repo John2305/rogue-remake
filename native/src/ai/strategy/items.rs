@@ -51,6 +51,10 @@ mod trial;
 mod veil;
 pub use lastditch::{Tool, drain_group, ray_target};
 pub use trial::identify_pick;
+/// What an unknown thing is called on the screen.
+pub(super) fn look(i: &PackItem) -> &str {
+    trial::appearance(i)
+}
 pub(super) fn dec(
     intent: Intent,
     thought: Thought,

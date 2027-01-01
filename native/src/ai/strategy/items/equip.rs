@@ -59,11 +59,21 @@ pub(super) fn future(w: &World, f: &Fighter) -> f64 {
     )
 }
 impl Strategy {
-    // Local win odds saturate against weak foes. Compare equipment also on
-    // the same reference fighter facing a typical deep population. This is
-    // a preference for durable upgrades, never a probability used in combat.
+    // Local win odds saturate against weak foes: on the upper levels a mace wins as surely as a
+    // two-handed sword. So the newest player also compares equipment on a hero of level 8 facing
+    // what lives on level 17. This is a preference for lasting improvements, never a probability
+    // used in a fight.
     pub(super) fn investment(&self, w: &World, f: &Fighter) -> f64 {
-        score(w, f)
+        let local = score(w, f);
+        if !w.handy || w.depth > 12 || w.amulet {
+            return local;
+        }
+        let reference = Fighter {
+            lvl: f.lvl.max(8),
+            hp: f.hp.max(50),
+            ..f.clone()
+        };
+        (2. * local + k::gear_score(&reference, 17)) / 3.
     }
     pub(super) fn can_uncurse(&self, w: &World, cls: char) -> bool {
         find(

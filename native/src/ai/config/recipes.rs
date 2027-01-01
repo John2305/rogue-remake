@@ -1,20 +1,28 @@
-//! The two named players.
+//! The three named players.
 
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub enum Recipe {
-    /// The finished player: `FirstWin` plus what was learned from its win. Once it has walked a
-    /// maze completely it no longer searches for hidden doors inside it. From level 17 on, a
-    /// wounded hero walks away from a fight he may lose and heals on the way.
+    /// The newest player: `SecondWin` plus what came out of going through everything the two
+    /// winners and 34 heroes who nearly won had carried. It slows a dangerous monster and then
+    /// hits it and steps back in turn, puts on better armour and takes better weapons at once,
+    /// picks up what lies next to it before it goes on looking for the stairs, and tries no
+    /// unknown potions with the amulet in the pack.
     Final,
+    /// The player that won for the second time, unchanged: `FirstWin` plus what was learned from
+    /// its win. Once it has walked a maze completely it no longer searches for hidden doors inside
+    /// it. From level 17 on, a wounded hero walks away from a fight he may lose and heals on the
+    /// way.
+    SecondWin,
     /// The player that won for the first time, unchanged.
     FirstWin,
 }
 
 impl Recipe {
-    pub const ALL: [Self; 2] = [Self::Final, Self::FirstWin];
+    pub const ALL: [Self; 3] = [Self::Final, Self::SecondWin, Self::FirstWin];
     pub fn name(self) -> &'static str {
         match self {
             Self::Final => "final",
+            Self::SecondWin => "second-win",
             Self::FirstWin => "first-win",
         }
     }

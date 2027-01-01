@@ -30,7 +30,7 @@ from core import GameOptions
 from frontend.gamelog import thought_text
 
 game = rogue_native.Game(2010328847, GameOptions(name="AI"))
-player = rogue_native.Player("first-win")               # or "final"
+player = rogue_native.Player("first-win")               # or "second-win", "final"
 while not game.over:
     for number, keys, turn, level, hp, max_hp, thought, messages, records in player.advance(game, 100):
         if thought != "\N{DITTO MARK}":                  # the same reason as on the step before

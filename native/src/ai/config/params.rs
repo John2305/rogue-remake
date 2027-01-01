@@ -202,6 +202,8 @@ pub struct Params {
     pub heal_walk_free: f64,
     pub heal_walk_max: i32,
     pub heal_walk_break: i32,
+    pub slow_odds: f64,
+    pub slow_steps: i32,
 }
 
 impl Default for Params {
@@ -425,6 +427,8 @@ impl Default for Params {
             heal_walk_free: 3.0,
             heal_walk_max: 900,
             heal_walk_break: 40,
+            slow_odds: 0.95,
+            slow_steps: 160,
         }
     }
 }

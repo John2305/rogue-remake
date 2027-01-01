@@ -15,6 +15,7 @@ How to run it is in the [README](../README.md#the-computer-player); `python` bel
 8. [The first win](#the-first-win)
 9. [After the first win](#after-the-first-win)
 10. [The second win](#the-second-win)
+11. [After the second win](#after-the-second-win)
 
 ## What it can see
 
@@ -150,7 +151,7 @@ inside mazes it had already walked completely. The fix was tried from 866 unused
 of the old and 4,098 of the new version left the level alive, a difference of +0.14 percentage points (95%
 interval −0.16 to +0.46). So it does not play measurably better. It stops wasting time: in the two mazes of
 that game the searches went from 99 and 59 on average down to 30 and 5. This is one of the two differences
-between `first-win` and `final`. The other is described in [After the first win](#after-the-first-win).
+between `first-win` and `second-win`. The other is described in [After the first win](#after-the-first-win).
 
 **Would a trained model decide better?** That was measured too. In 2,400 critical moments every option was tried a
 hundred times with new dice, and the best one was chosen with that hindsight. The chance of leaving the level alive
@@ -161,8 +162,9 @@ stayed.
 
 In this repository the switches are gone. What was on is simply the code, what was off has been removed. That
 this changed nothing was tested against the finished players: 2,326 games of each version, and the 2,475 games of
-27 December in which `final` had got to level 20 or deeper. Of 36.5 million inputs not one was different.
-`python -m ai check` repeats the test with one long game each (19,783 and 12,996 inputs, compared by SHA-256).
+27 December in which `second-win` had got to level 20 or deeper. Of 44.4 million inputs not one was different.
+`python -m ai check` repeats the test with one long game each (19,783, 12,996 and 12,535 inputs, compared by
+SHA-256).
 
 ## Results
 
@@ -182,7 +184,7 @@ eight threads, until one was won.
 The way down is hard from the start: a quarter of the games end on level 1, where the hero has twelve hit
 points, and half of them do not get past level 5.
 
-What `final` did from the next day on is in [The second win](#the-second-win).
+What `second-win` did from the next day on is in [The second win](#the-second-win).
 
 **How often does it win?** One win in a day cannot tell. The rate had been estimated the day before by
 multilevel splitting, a method for rare events: 44,939 dungeons set aside for this were played as far as level
@@ -251,10 +253,10 @@ Two small habits went as well: turning back to the stairs for a rest when the wa
 striking at empty squares after killing something unseen. That made no measurable difference.
 
 On the levels above, the new rules did harm: of 767 heroes who started on level 8, 45.5% instead of 48.8% reached level
-17. So they begin with the first arrival on level 17 and stay for the way home. Up to there `final` plays as it did
-without them.
+17. So they begin with the first arrival on level 17 and stay for the way home. Up to there `second-win` plays as it
+did without them.
 
-The estimate for `final` was made before it played. It starts from the 618,901 games of 26 December. The 288 heroes with
+The estimate for `second-win` was made before it played. It starts from the 618,901 games of 26 December. The 288 heroes with
 good armour on level 17 and the 25 others who had taken the Amulet were played on from there, some 70,000 times in all.
 With the new rules that day would have brought 0.28 wins on average: **one win in 2.2 million games** (95% interval 1.3
 to 5.2 million). The same calculation gives 3.0 million without them (1.5 to 12.4 million), where the method above gave
@@ -262,7 +264,7 @@ to 5.2 million). The same calculation gives 3.0 million without them (1.5 to 12.
 
 ## The second win
 
-From 27 December 2026 on `final` played new games on three machines. This is the count of 28 December, 00:13 Japan time:
+From 27 December 2026 on `second-win` played new games on three machines. This is the count of 28 December, 00:13 Japan time:
 
 | | Games | Level 17 | Level 26 | Amulet | Came home |
 |---|---:|---:|---:|---:|---:|
@@ -293,8 +295,8 @@ the final tally gave its name: extra healing. It was in the pack when he had 3 h
 there is the test in the last section.
 
 This time the keys were saved at once. On the PC the game was played again from the seed alone, and all 17,061 keys were
-the same. `python -m ai play --seed 2100344265` does this again and shows it, every step with its reason. `--no-watch`
-only writes the text file.
+the same. `python -m ai play --recipe second-win --seed 2100344265` does this again and shows it, every step with its
+reason. `--no-watch` only writes the text file.
 
 The nine who took the Amulet on the PC, and where their way home ended:
 
@@ -309,3 +311,51 @@ The nine who took the Amulet on the PC, and where their way home ended:
 | 2013932568 | 27 | medusa |
 | 2013935046 | 26 | griffin |
 | 2014916197 | 26 | griffin |
+
+## After the second win
+
+Next came a look at things. What had the two winners, and 34 heroes who came close, worn, carried, used and left lying?
+Four habits turned out to cost something, and `final` does without them.
+
+**A wand of slow monster.** A slowed monster still answers the zap. From then on it acts only every other turn. In the
+turn it sits out the hero strikes. In the other he steps to a square it cannot reach, and it spends the turn on coming
+after him. The older players made little use of this. The new rule (`strategy/kit/dance.rs`) has to see from the screen
+which turn is which: the monster struck, or it moved, or neither. Of the squares out of reach it takes the one with the
+most room behind it. From level 17 on it does this with a dragon, griffin, jabberwock, medusa, black unicorn or troll
+next to the hero. If the wand has no name yet, that rhythm gives it away.
+
+When to use it matters. Of 556 heroes in heavy armour 14.4% came home without the rule. When they slowed every one of
+these monsters it was 12.6%: the wand was empty before the worst part. When they kept it for fights they did not win with
+95% certainty it was 18.3%.
+
+**Things close by.** From level 13 on the player looks for the stairs before anything else. It used to walk past things a
+step or two away, to come back for them later, and often never did. Now it first picks up scrolls, potions and wands
+within two steps, and food within three while it has fewer than two meals. If the pack is full, something useless is
+dropped for the food.
+
+**Better equipment.** On the upper levels a mace wins as surely as a two-handed sword, so the sword stayed in the pack.
+Now equipment is also judged by what it will be worth on level 17.
+
+**Unknown potions.** With the Amulet in the pack the hero used to try them in quiet moments. That did slightly more harm
+than good, so he leaves them alone.
+
+The test used three groups of games that had not been used for anything. What would count as a success was written down
+beforehand. Both versions played with the same dice:
+
+| | `second-win` | `final` | difference (95% interval) |
+|---|---:|---:|---:|
+| 10,000 games from the start: reached level 13 | 19.9% | 21.2% | +1.3 (±0.6) |
+| reached level 17 | 5.4% | 6.5% | +1.1 (±0.6) |
+| reached level 20 | 0.71% | 1.25% | +0.54 (±0.26) |
+| 1,533 heroes from level 17, in plate mail of protection 17: reached level 26 | 25.6% | 32.0% | +6.4 (±2.8) |
+| took the Amulet | 19.6% | 25.5% | +5.9 (±2.6) |
+| came home | 11.4% | 15.4% | +4.0 (±2.2) |
+| 2,302 heroes from level 17, in their own armour: reached level 19 | 33.0% | 37.0% | +4.0 (±1.9) |
+| reached level 20 | 18.3% | 20.3% | +2.0 (±1.7) |
+
+Most of this comes from picking things up. Without that part 12.2% of the second group came home, without the wand rule
+15.3%, because few heroes own such a wand. Of the 154 who did, 23.4% came home instead of 11.7%.
+
+Estimated in the same way and from the same heroes as in [After the first win](#after-the-first-win), and with 1.2 times
+as many of them getting to level 17, `final` should win **one game in 1.1 million** (95% interval 0.7 to 2.0 million),
+against 2.2 million for `second-win`. It has not been left to play until it wins.
